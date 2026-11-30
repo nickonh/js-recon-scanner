@@ -1,5 +1,11 @@
 # JS Recon Scanner
 
+<p align="center">
+  <a href="https://ko-fi.com/thnicko"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Buy me a coffee on Ko-fi" height="36"></a>
+  <a href="https://github.com/sponsors/nickonh"><img src="https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub" height="36"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT" height="36"></a>
+</p>
+
 JS Recon Scanner is a browser extension for passive security reconnaissance of the JavaScript a web page loads. It collects the page's scripts, runs local regex detection over them (128 script patterns plus separate HTML and JSON/XML pattern sets), finds API endpoints and reconstructs their URLs, and exports the findings as HTML, CSV or JSON reports. Optional AI analysis with a provider you choose can review scripts, give per-finding verdicts and remove false positives. It ships as unpacked source for Chrome (Manifest V3) and Firefox (Manifest V2). It is not published in any extension store. The user interface is in Spanish.
 
 ## Disclaimer
