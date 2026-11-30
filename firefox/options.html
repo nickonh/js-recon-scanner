@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>JS Recon Scanner - Configuracion</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>JS Recon Scanner</h1>
+      <p class="subtitle">Configuracion general</p>
+    </header>
+
+    <form id="options-form">
+      <section class="section">
+        <h2>Agente de Inteligencia Artificial</h2>
+        <div class="field">
+          <label class="toggle">
+            <input type="checkbox" id="ai-enabled" name="aiEnabled" checked>
+            <span class="toggle-label">Habilitar analisis con IA</span>
+            <p class="description">Usa un modelo de IA para analizar codigo JavaScript en busqueda de artefactos de seguridad avanzados.</p>
+          </label>
+        </div>
+        <div class="field">
+          <label for="ai-provider">Proveedor de IA</label>
+          <select id="ai-provider" name="aiProvider">
+            <option value="kimi">Kimi (Moonshot AI) P</option>
+            <option value="localserver">Servidor Local (FCC - fcc-server)</option>
+            <option value="nvidia">NVIDIA NIM (Llama 3.1)</option>
+            <option value="openai">OpenAI (GPT-4o)</option>
+            <option value="anthropic">Anthropic (Claude)</option>
+            <option value="groq">Groq (Llama 3.3)</option>
+            <option value="local">Local (Ollama / LM Studio)</option>
+            <option value="custom">Custom / Otro</option>
+          </select>
+          <p class="description" id="localserver-hint" style="display:none;color:#3bb300;">Ejecuta <code>fcc-server</code> en una terminal antes de escanear. Token: <code>freecc</code>.</p>
+        </div>
+        <div class="field" id="ai-model-field">
+          <label for="ai-model">Modelo</label>
+          <input type="text" id="ai-model" name="aiModel" placeholder="meta/llama-3.1-405b-instruct">
+          <p class="description">Si se deja vacio, se usa el modelo por defecto.</p>
+        </div>
+        <div class="field">
+          <label>API Keys</label>
+          <div id="ai-apikeys-container"></div>
+          <button type="button" id="btn-add-apikey" class="btn-add-key">+ Agregar API Key</button>
+          <p class="description" id="rotation-hint" style="display:none;color:#3bb300;">Rotacion activa: si una key devuelve rate limit o limite de contexto se usa la siguiente automaticamente.</p>
+          <p class="description">Clave API del proveedor. Para rotacion automatica agrega mas de una (solo NVIDIA).</p>
+        </div>
+        <div class="field hidden" id="ai-endpoint-field">
+          <label for="ai-endpoint">Endpoint</label>
+          <input type="text" id="ai-endpoint" name="aiEndpoint" placeholder="http://localhost:8082/v1/messages">
+          <p class="description">URL del endpoint. Para el servidor local usa <code>http://localhost:8082/v1/messages</code>.</p>
+        </div>
+        <div class="field">
+          <label class="toggle">
+            <input type="checkbox" id="ai-show-errors" name="aiShowErrors" checked>
+            <span class="toggle-label">Mostrar errores de IA en el popup</span>
+            <p class="description">Muestra notificaciones de errores (Rate Limit, Auth, etc.) en el popup.</p>
+          </label>
+        </div>
+        <div class="field">
+          <label class="toggle">
+            <input type="checkbox" id="html-ai-enabled" name="htmlAiEnabled">
+            <span class="toggle-label">Habilitar IA para analisis HTML</span>
+            <p class="description">Analiza el HTML de la pagina con IA ademas del scan por patrones. Desactivado por defecto.</p>
+          </label>
+        </div>
+        <div class="field">
+          <label class="toggle">
+            <input type="checkbox" id="ai-clean-before-report" name="aiCleanBeforeReport">
+            <span class="toggle-label">Limpiar falsos positivos con IA antes de generar reportes</span>
+            <p class="description">Antes de exportar un reporte, CSV o JSON, la IA clasifica los hallazgos y elimina de la exportacion los que considere falsos positivos. Desactivado por defecto.</p>
+          </label>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Detección Avanzada</h2>
+        <div class="field">
+          <label class="toggle">
+            <input type="checkbox" id="entropy-enabled" name="entropyEnabled">
+            <span class="toggle-label">Detección por entropía de Shannon (experimental)</span>
+            <p class="description">Detecta strings de alta aleatoriedad que podrían ser secretos no cubiertos por patrones conocidos. Puede generar falsos positivos en bundles minificados. Desactivado por defecto.</p>
+          </label>
+        </div>
+        <div class="field">
+          <label class="toggle">
+            <input type="checkbox" id="secret-verify-enabled" name="secretVerifyEnabled">
+            <span class="toggle-label">Verificación viva de secretos (opt-in)</span>
+            <p class="description">Hace peticiones HTTP reales a GitHub, Stripe, Slack, etc. para comprobar si el secreto está activo. <strong>Solo activa en entornos que hayas autorizado a analizar.</strong> Desactivado por defecto.</p>
+          </label>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Filtros de Hallazgos</h2>
+        <div class="field">
+          <label for="min-severity">Severidad m�nima a reportar</label>
+          <select id="min-severity" name="minSeverity">
+            <option value="info">Todos (Info+)</option>
+            <option value="low">Low+</option>
+            <option value="medium">Medium+</option>
+            <option value="high">High+</option>
+            <option value="critical">Solo Cr�ticos</option>
+          </select>
+          <p class="description">Hallazgos por debajo de este nivel no se muestran ni se envian a Telegram. Recomendado: <strong>Low+</strong> para reducir ruido.</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Telegram</h2>
+        <div class="field">
+          <label class="toggle">
+            <input type="checkbox" id="telegram-enabled" name="telegramEnabled">
+            <span class="toggle-label">Habilitar envio a Telegram</span>
+          </label>
+        </div>
+        <div class="field">
+          <label for="telegram-token">Bot Token</label>
+          <input type="password" id="telegram-token" name="telegramToken" placeholder="123456789:ABCdef...">
+          <p class="description">Token del bot de Telegram.</p>
+        </div>
+        <div class="field">
+          <label for="telegram-chatid">Chat ID</label>
+          <input type="text" id="telegram-chatid" name="telegramChatId" placeholder="-1001234567890">
+          <p class="description">ID del chat destino.</p>
+        </div>
+        <div class="field">
+          <button type="button" id="btn-test-telegram" class="btn-secondary">Probar conexion Telegram</button>
+          <span id="telegram-test-status" style="margin-left:10px; font-size:0.85em;"></span>
+        </div>
+      </section>
+
+      <section class="section" id="history-section">
+        <h2>Historial de Escaneos</h2>
+        <div id="scan-history" class="scan-history">
+          <p class="no-history">No hay escaneos previos.</p>
+        </div>
+        <button type="button" id="btn-clear-history" class="btn-secondary">Limpiar Historial</button>
+      </section>
+
+      <div class="actions">
+        <button type="submit" class="btn-save">Guardar configuracion</button>
+        <span id="save-status" class="save-status"></span>
+      </div>
+    </form>
+  </div>
+  <footer class="options-footer" style="text-align:center;padding:12px 0;font-size:0.8em;color:#888;">
+    <a href="https://github.com/nickonh/js-recon-scanner/blob/main/PRIVACY.md" target="_blank" style="color:#4a90d9;">Pol�tica de Privacidad</a>
+  </footer>
+  <script src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,300 @@
+/* options.css - Estilos de la pagina de configuracion */
+
+:root {
+  --color-bg: #0d1117;
+  --color-fg: #c9d1d9;
+  --color-accent: #3bb300;
+  --color-accent-hover: #2d8f00;
+  --color-danger: #ff3b3b;
+  --color-card: #161b22;
+  --color-border: #30363d;
+  --font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-family);
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+.container {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+header {
+  margin-bottom: 32px;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 20px;
+}
+
+header h1 {
+  font-size: 24px;
+  color: var(--color-accent);
+  margin-bottom: 4px;
+}
+
+.subtitle {
+  opacity: 0.6;
+  font-size: 13px;
+}
+
+.section {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.section h2 {
+  font-size: 16px;
+  margin-bottom: 16px;
+  color: var(--color-accent);
+}
+
+.field {
+  margin-bottom: 16px;
+}
+
+.field label:not(.toggle) {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--color-fg);
+}
+
+.field input[type="text"],
+.field input[type="password"] {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  color: var(--color-fg);
+  font-size: 13px;
+  transition: border-color 0.2s;
+}
+
+.field input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.description {
+  font-size: 11px;
+  opacity: 0.6;
+  margin-top: 4px;
+}
+
+.toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.toggle input[type="checkbox"] {
+  margin-top: 2px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.toggle-label {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.actions {
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.btn-save {
+  padding: 12px 24px;
+  background: var(--color-accent);
+  border: none;
+  border-radius: 6px;
+  color: #fff;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-save:hover {
+  background: var(--color-accent-hover);
+}
+
+.save-status {
+  opacity: 0.6;
+  font-size: 12px;
+}
+
+/* Historial */
+.scan-history {
+  max-height: 200px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+
+.history-item {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 8px 12px;
+  margin-bottom: 6px;
+}
+
+.history-url {
+  font-size: 11px;
+  color: var(--color-accent);
+  word-break: break-all;
+  margin-bottom: 2px;
+}
+
+.history-meta {
+  font-size: 10px;
+  opacity: 0.6;
+}
+
+.no-history {
+  font-size: 12px;
+  opacity: 0.5;
+  text-align: center;
+  padding: 12px;
+}
+
+/* Multi-key rotation */
+.apikey-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.apikey-row input {
+  flex: 1;
+}
+
+.btn-remove-key {
+  padding: 6px 10px;
+  background: transparent;
+  border: 1px solid var(--color-danger);
+  border-radius: 4px;
+  color: var(--color-danger);
+  cursor: pointer;
+  font-size: 12px;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+
+.btn-remove-key:hover {
+  background: var(--color-danger);
+  color: #fff;
+}
+
+.btn-add-key {
+  padding: 5px 12px;
+  margin-top: 4px;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-fg);
+  cursor: pointer;
+  font-size: 12px;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.btn-add-key:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.btn-secondary {
+  padding: 6px 14px;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-fg);
+  cursor: pointer;
+  font-size: 12px;
+  transition: border-color 0.15s;
+}
+
+.btn-secondary:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+
+/* ── Fase 5.5: Kimi onboarding card ───────────────────────────────── */
+.onboarding-card {
+  background: #0d2b0d;
+  border: 1px solid #2ea043;
+  border-radius: 8px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.onboarding-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #3fb950;
+}
+.onboarding-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.onboarding-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  color: #c9d1d9;
+}
+.step-num {
+  background: #2ea043;
+  color: #0d1117;
+  font-weight: 700;
+  font-size: 11px;
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.onboarding-link {
+  color: #58a6ff;
+  text-decoration: none;
+}
+.onboarding-link:hover { text-decoration: underline; }
+.btn-dismiss-onboarding {
+  background: transparent;
+  border: 1px solid #2ea043;
+  border-radius: 4px;
+  color: #3fb950;
+  cursor: pointer;
+  font-size: 11px;
+  padding: 4px 10px;
+  align-self: flex-end;
+  transition: background 0.15s;
+}
+.btn-dismiss-onboarding:hover { background: #1a3a1a; }
+#kimi-onboarding.hidden { display: none; }

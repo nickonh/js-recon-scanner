@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability in this extension
+    url: https://github.com/nickonh/js-recon-scanner/security/advisories/new
+    about: Report privately. Do not open a public issue for a vulnerability in the tool.
+  - name: Questions and ideas
+    url: https://github.com/nickonh/js-recon-scanner/discussions
+    about: Ask questions, share detection ideas or discuss usage.

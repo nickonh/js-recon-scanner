@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>JS Recon Scanner</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <a href="#findings-list" class="skip-link">Ir a resultados</a>
+  <header>
+    <div class="header-top">
+      <h1>JS Recon Scanner</h1>
+      <div class="header-actions">
+        <button id="btn-refresh-popup" class="btn-refresh-popup" title="Refrescar popup" aria-label="Refrescar popup">↻</button>
+        <a href="options.html" target="_blank" class="btn-settings-header" title="Configuración">⚙</a>
+      </div>
+    </div>
+    <p class="subtitle">Reconocimiento pasivo de artefactos en JS</p>
+  </header>
+  <nav class="popup-nav">
+    <button class="popup-tab-btn active" role="tab" aria-selected="true" aria-controls="tab-scan" data-tab="scan">Escaneo</button>
+    <button class="popup-tab-btn" role="tab" aria-selected="false" aria-controls="tab-manual" data-tab="manual">Manual</button>
+    <button class="popup-tab-btn" role="tab" aria-selected="false" aria-controls="tab-ia" data-tab="ia">IA</button>
+    <button class="popup-tab-btn" role="tab" aria-selected="false" aria-controls="tab-debug" id="tab-btn-debug" data-tab="debug">Debug</button>
+  </nav>
+  <main id="tab-scan" class="popup-tab-panel">
+    <button id="btn-scan" class="btn-scan" aria-label="Iniciar escaneo de seguridad">Iniciar Escaneo</button>
+    <div id="progress-bar" class="progress-bar hidden">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <div id="progress-stages" class="progress-stages hidden" role="status" aria-live="polite">
+      <span class="stage" data-stage="headers" title="Cabeceras HTTP">&#x1F512; Headers</span>
+      <span class="stage" data-stage="scripts" title="Scripts JS">&#x1F4C4; Scripts</span>
+      <span class="stage" data-stage="html" title="Contenido HTML">&#x1F3F7; HTML</span>
+      <span class="stage" data-stage="endpoints" title="Endpoints">&#x1F310; Endpoints</span>
+      <span class="stage" data-stage="ai" title="Analisis IA">&#x1F916; IA</span>
+    </div>
+    <div id="progress-detail" class="progress-detail hidden" aria-live="polite"></div>
+    <div id="validation-panel" class="validation-panel" style="display:none;">
+      <div id="validation-items" class="validation-items"></div>
+    </div>
+    <button id="btn-stop" class="btn-stop" aria-label="Detener escaneo en curso" style="display:none;">Detener Escaneo</button>
+    <div id="status" class="status">Detectando scripts y analizando...</div>
+
+    <div id="results-section" class="results-section hidden">
+      <div class="stats">
+        <div class="stat-card">
+          <span class="stat-number" id="stat-scripts">0</span>
+          <span class="stat-label">Scripts</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-number" id="stat-findings">0</span>
+          <span class="stat-label">Hallazgos</span>
+        </div>
+        <div class="stat-card severe">
+          <span class="stat-number" id="stat-critical">0</span>
+          <span class="stat-label">Criticos</span>
+        </div>
+      </div>
+
+      <div class="severity-filters">
+        <label class="filter-btn active" data-severity="all">
+          <input type="checkbox" checked> Todos
+        </label>
+        <label class="filter-btn active" data-severity="critical">
+          <input type="checkbox" checked> Critico
+        </label>
+        <label class="filter-btn active" data-severity="high">
+          <input type="checkbox" checked> Alto
+        </label>
+        <label class="filter-btn active" data-severity="medium">
+          <input type="checkbox" checked> Medio
+        </label>
+        <label class="filter-btn active" data-severity="low">
+          <input type="checkbox" checked> Bajo
+        </label>
+        <label class="filter-btn" data-severity="info">
+          <input type="checkbox"> Info
+        </label>
+      </div>
+      <div class="third-party-filter">
+        <label class="filter-btn hide-third-party active" id="lbl-hide-third-party" title="Oculta las URLs de servicios de terceros (analytics, ads, CDN)">
+          <input type="checkbox" id="chk-hide-third-party" checked> Ocultar terceros <span id="third-party-count">(0)</span>
+        </label>
+      </div>
+
+      <div class="export-actions">
+        <button id="btn-download" class="btn-secondary btn-export" disabled aria-label="Descargar hallazgos como CSV">Descargar CSV</button>
+        <button id="btn-export-json" class="btn-secondary btn-export" disabled aria-label="Exportar hallazgos como JSON">Exportar JSON</button>
+        <button id="btn-report-quick" class="btn-secondary btn-export btn-report" disabled aria-label="Generar reporte HTML">Reporte</button>
+      </div>
+      <div class="actions">
+        <label class="toggle-label">
+          <input type="checkbox" id="chk-telegram" checked>
+          <span>Enviar a Telegram</span>
+        </label>
+      </div>
+    </div>
+
+    <div id="type-tabs" class="type-tabs" style="display:none;"></div>
+
+    <!-- Empty states (solo uno visible a la vez) -->
+    <div id="empty-no-scan" class="empty-state" role="status">
+      <div class="empty-icon">&#x1F50D;</div>
+      <div class="empty-title">Listo para escanear</div>
+      <div class="empty-desc">Haz clic en "Iniciar Escaneo" para analizar la pagina activa.</div>
+    </div>
+    <div id="empty-clean" class="empty-state hidden" role="status">
+      <div class="empty-icon">&#x2705;</div>
+      <div class="empty-title">Sin hallazgos</div>
+      <div class="empty-desc">El escaneo finalizo sin detectar patrones de seguridad.</div>
+    </div>
+    <div id="empty-filtered" class="empty-state hidden" role="status">
+      <div class="empty-icon">&#x1F50E;</div>
+      <div class="empty-title">Ocultos por filtros</div>
+      <div class="empty-desc">Hay hallazgos pero los filtros de severidad los ocultan. Activa mas niveles.</div>
+    </div>
+    <div id="empty-error" class="empty-state empty-state--error hidden" role="alert">
+      <div class="empty-icon">&#x26A0;</div>
+      <div class="empty-title">Error en el escaneo</div>
+      <div class="empty-desc" id="empty-error-desc">Ocurrio un error inesperado.</div>
+    </div>
+
+    <ul id="findings-list" role="list" aria-label="Hallazgos de seguridad" class="findings-list"></ul>
+    <div id="ai-errors-list" class="ai-errors-list hidden"></div>
+    <div id="scan-source-url" class="scan-source-url" style="display:none;"></div>
+
+    <!-- Script list para Deep IA (aparece tras el scan) -->
+    <div id="script-list" class="script-list" style="display:none;"></div>
+  </main>
+
+  <!-- Tab Manual -->
+  <div id="tab-manual" class="popup-tab-panel tab-manual-panel" style="display:none;">
+    <!-- Sugerencias de endpoints detectados por IA -->
+    <div id="suggested-targets-section" style="display:none;" class="suggested-targets-section">
+      <div class="sug-header">
+        <span class="sug-title">Sugerencias detectadas por IA</span>
+        <button class="sug-clear-btn">Limpiar</button>
+      </div>
+      <div class="suggested-targets-list"></div>
+    </div>
+    <!-- Launcher -->
+    <div class="ms-launcher">
+      <input type="text" id="ms-url-input" class="manual-url-input" placeholder="https://target.com/js/app.js" aria-label="URL del script a analizar" />
+      <div class="ms-launcher-row">
+        <div class="manual-mode-tabs">
+          <button class="mode-btn active" data-mode="both">Regex + IA</button>
+          <button class="mode-btn" data-mode="regex">Solo Regex</button>
+          <button class="mode-btn" data-mode="ai">Solo IA</button>
+        </div>
+        <button id="ms-launch-btn" class="btn-ms-launch">+ Lanzar</button>
+      </div>
+      <div id="ms-launch-error" class="ms-launch-error" style="display:none;"></div>
+    </div>
+    <!-- Lista de sesiones -->
+    <div id="ms-session-list" class="ms-session-list"></div>
+    <!-- Botón limpiar -->
+    <button id="ms-clear-btn" class="ms-clear-btn" style="display:none;">Limpiar completadas</button>
+  </div>
+
+  <!-- Tab IA -->
+  <div id="tab-ia" class="popup-tab-panel" style="display:none;">
+    <div id="ia-tab-content" style="padding: 8px;"></div>
+    <div id="pattern-suggestions-section" style="display:none; padding:6px 8px; border-top:1px solid #30363d; font-size:12px; align-items:center; gap:6px;">
+      <span id="suggestions-count" style="color:#8b949e; flex:1;"></span>
+      <button id="btn-download-suggestions" class="btn-download-suggestions" style="width:auto; margin-top:0; padding:4px 8px;">&#x2B07; Descargar</button>
+      <button id="btn-clear-suggestions" class="btn-download-suggestions" style="width:auto; margin-top:0; padding:4px 8px; color:#ff8888; border-color:#ff8888;">Limpiar</button>
+    </div>
+  </div>
+
+  <!-- Modal de Consentimiento IA -->
+  <div id="ai-consent-modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:9999;align-items:center;justify-content:center;">
+    <div style="background:#1e1e2e;border:1px solid #444;border-radius:8px;padding:20px;max-width:340px;margin:auto;color:#cdd6f4;">
+      <h3 style="margin:0 0 10px;font-size:1em;color:#cba6f7;">Análisis con Inteligencia Artificial</h3>
+      <p style="font-size:0.85em;margin:0 0 8px;">Esta acción enviará fragmentos de código JavaScript al proveedor de IA seleccionado:</p>
+      <div id="consent-provider-info" style="background:#313244;border-radius:4px;padding:8px;font-size:0.8em;margin-bottom:8px;color:#a6e3a1;"></div>
+      <p style="font-size:0.8em;margin:0 0 4px;"><strong>Se envía:</strong> fragmentos de código JS (máx. 15 000 chars por llamada), URLs de scripts y hallazgos ya detectados en el escaneo: Deep IA incluye los hallazgos del archivo y hasta 40 de otros archivos (hasta 100 chars de cada match); la limpieza IA envía hasta 500 hallazgos (match hasta 100 chars y contexto hasta 160). Esos hallazgos pueden contener secretos, emails o números tipo tarjeta detectados en el sitio.</p>
+      <p style="font-size:0.8em;margin:0 0 10px;"><strong>No se envía:</strong> tus cookies, sesiones ni datos de tu navegador.</p>
+      <p style="font-size:0.75em;margin:0 0 12px;"><a href="#" id="consent-privacy-link" style="color:#89b4fa;">Ver Política de Privacidad</a></p>
+      <div style="display:flex;gap:8px;">
+        <button id="consent-accept" style="flex:1;background:#a6e3a1;color:#1e1e2e;border:none;border-radius:4px;padding:8px;cursor:pointer;font-weight:600;">Entiendo y acepto</button>
+        <button id="consent-reject" style="flex:1;background:#313244;color:#cdd6f4;border:1px solid #444;border-radius:4px;padding:8px;cursor:pointer;">Solo análisis local</button>
+      </div>
+    </div>
+  </div>
+  <div id="sr-announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+  <script src="shared/entropy.js"></script>
+  <script src="shared/confidence.js"></script>
+  <script src="shared/findingCatalog.js"></script>
+  <script src="shared/triage.js"></script>
+  <script src="shared/reportGenerator.js"></script>
+  <script src="shared/csvExporter.js"></script>
+  <script src="shared/jsonExporter.js"></script>
+  <script src="shared/consentManager.js"></script>
+  <script src="shared/secretValidator.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

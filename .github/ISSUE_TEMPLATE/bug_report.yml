@@ -1,0 +1,77 @@
+name: Bug report
+description: Something in the extension is broken, crashes, or gives a wrong result
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report a **security vulnerability in this extension** here — use
+        [SECURITY.md](https://github.com/nickonh/js-recon-scanner/blob/main/SECURITY.md).
+        Redact secrets (`AKIA…(20)`), personal data and client hostnames before posting.
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 131 / Firefox 134
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Extension commit or version
+      placeholder: 1.0.0 or commit hash
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Load the extension from chrome/
+        2. Open http://localhost:8080 (local fixture)
+        3. Click Scan
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: console
+    attributes:
+      label: Console or service worker errors
+      description: Paste only what is relevant, with secrets redacted.
+      render: text
+
+  - type: input
+    id: fixture
+    attributes:
+      label: Minimal fixture or site type
+      description: Local fixture, public site, or authorized target (do not name a client).
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: This report contains no live credentials, personal data or client information.
+          required: true
+        - label: Any target involved is mine or I have permission to test it.
+          required: true

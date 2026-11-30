@@ -1,0 +1,49 @@
+name: Feature request
+description: Suggest a detection, a UI improvement, or a workflow change
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the analyst workflow, not only the feature.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Detection patterns
+        - Scanning and discovery
+        - AI analysis
+        - Reports and exports
+        - Popup / options / debug UI
+        - Firefox parity
+        - Other
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I searched existing issues and discussions first.
+          required: true
+        - label: This request does not add telemetry or send data to a new third party by default.
+          required: true
