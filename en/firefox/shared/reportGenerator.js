@@ -31,9 +31,9 @@ function generateReport(data) {
     if (l.tipo !== 'idor' && l.endpoint && (l.fuente || l.sumidero)) {
       h += '<div class="r-lead-meta">' + esc([l.metodo, l.endpoint].filter(Boolean).join(' ')) + '</div>';
     }
-    if (l.parametro) h += '<div class="r-lead-meta">Par&#xE1;metro: ' + esc(l.parametro) + '</div>';
+    if (l.parametro) h += '<div class="r-lead-meta">Parameter: ' + esc(l.parametro) + '</div>';
     if (l.hipotesis) h += '<div class="r-lead-text">' + esc(l.hipotesis) + '</div>';
-    if (l.confianza) h += '<div class="r-lead-meta">Confianza: ' + esc(l.confianza) + '</div>';
+    if (l.confianza) h += '<div class="r-lead-meta">Confidence: ' + esc(l.confianza) + '</div>';
     if (l.fragmento) h += '<pre class="r-lead-code">' + esc(l.fragmento) + '</pre>';
     return h + '</div>';
   }
@@ -42,26 +42,26 @@ function generateReport(data) {
   // solo las referencias https se enlazan, el resto se muestra como texto.
   function renderFicha(ficha) {
     if (!ficha || typeof ficha !== 'object') return '';
-    var h = '<details class="r-ficha"><summary>Ficha de validaci&#xF3;n</summary><div class="r-ficha-body">';
+    var h = '<details class="r-ficha"><summary>Validation card</summary><div class="r-ficha-body">';
     var cwes = Array.isArray(ficha.cwe) ? ficha.cwe : [];
     h += '<div class="r-ficha-meta">' + esc(ficha.categoria || '') +
       (cwes.length ? ' &middot; ' + cwes.map(esc).join(', ') : '') + '</div>';
     if (ficha.prioridad) {
-      h += '<div class="r-ficha-meta">Prioridad VRT estimada: ' + esc(ficha.prioridad) +
-        ' (verificar en bugcrowd.com/vrt)</div>';
+      h += '<div class="r-ficha-meta">Estimated VRT priority: ' + esc(ficha.prioridad) +
+        ' (verify at bugcrowd.com/vrt)</div>';
     }
-    if (ficha.impacto) h += '<div class="r-ficha-title">Impacto</div><div class="r-ficha-text">' + esc(ficha.impacto) + '</div>';
+    if (ficha.impacto) h += '<div class="r-ficha-title">Impact</div><div class="r-ficha-text">' + esc(ficha.impacto) + '</div>';
     var pasos = Array.isArray(ficha.pasos) ? ficha.pasos : [];
     if (pasos.length) {
-      h += '<div class="r-ficha-title">Pasos de validaci&#xF3;n</div><ol class="r-ficha-steps">' +
+      h += '<div class="r-ficha-title">Validation steps</div><ol class="r-ficha-steps">' +
         pasos.map(function(p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ol>';
     }
     var cmds = Array.isArray(ficha.comandos) ? ficha.comandos : [];
     if (cmds.length) {
-      h += '<div class="r-ficha-title">Comandos</div>';
+      h += '<div class="r-ficha-title">Commands</div>';
       if (ficha.aviso) h += '<div class="r-ficha-aviso">' + esc(ficha.aviso) + '</div>';
       if (!ficha.valorSustituido && cmds.some(function(c) { return String(c.comando || '').indexOf('<VALOR>') !== -1; })) {
-        h += '<div class="r-ficha-text">Sustituye &lt;VALOR&gt; por el valor del hallazgo (arriba).</div>';
+        h += '<div class="r-ficha-text">Replace &lt;VALOR&gt; with the finding value (above).</div>';
       }
       cmds.forEach(function(c) {
         h += '<div class="r-ficha-cmdtitle">' + esc(c.titulo || '') + '</div>' +
@@ -72,12 +72,12 @@ function generateReport(data) {
     var evid = Array.isArray(ficha.evidencia) ? ficha.evidencia : [];
     if (evid.length) {
       usesLeadCss = true;
-      h += '<div class="r-evidencia"><div class="r-evidencia-title">Evidencia a adjuntar</div><ul>' +
+      h += '<div class="r-evidencia"><div class="r-evidencia-title">Evidence to attach</div><ul>' +
         evid.map(function(e) { return '<li>&#x2610; ' + esc(e) + '</li>'; }).join('') + '</ul></div>';
     }
     var refs = Array.isArray(ficha.referencias) ? ficha.referencias : [];
     if (refs.length) {
-      h += '<div class="r-ficha-title">Referencias</div><ul class="r-ficha-refs">' +
+      h += '<div class="r-ficha-title">References</div><ul class="r-ficha-refs">' +
         refs.map(function(r) {
           var u = String((r && r.url) || '');
           var label = esc((r && r.label) || u);
@@ -106,7 +106,7 @@ function generateReport(data) {
   var risk     = data.globalRisk || 'info';
   var rc       = riskColors[risk] || riskColors.info;
   var dateStr  = (data.generatedAt || '').replace('T', ' ').substring(0, 16) + ' UTC';
-  var typeLabel = data.reportType === 'full' ? 'Completo (IA)' : data.reportType === 'redteam' ? 'Red Team' : 'Rápido';
+  var typeLabel = data.reportType === 'full' ? 'Full (AI)' : data.reportType === 'redteam' ? 'Red Team' : 'Quick';
 
   var targetUrls = (data.targets || []).map(function(t) { return t.url; }).filter(Boolean);
   var targetDisplay = targetUrls.length === 1 ? targetUrls[0]
@@ -158,13 +158,13 @@ function generateReport(data) {
   var cleaned = data.cleanedByAI && typeof data.cleanedByAI === 'object' ? data.cleanedByAI : null;
   var rejectedFindings = (isRedTeam || cleaned) ? [] : allFindings.filter(isRejectedByAI);
   var cleanedHtml = cleaned
-    ? '<div class="r-meta-item"><span class="r-meta-value">Limpieza IA: ' + (Number(cleaned.removed) || 0) +
-      ' falso(s) positivo(s) eliminado(s)' + (cleaned.partial ? ' (parcial)' : '') + '</span></div>'
+    ? '<div class="r-meta-item"><span class="r-meta-value">AI cleanup: ' + (Number(cleaned.removed) || 0) +
+      ' false positive(s) removed' + (cleaned.partial ? ' (partial)' : '') + '</span></div>'
     : '';
   // Terceros ocultos por el toggle del popup: nunca se omiten en silencio.
   var hiddenTP = Number(data.hiddenThirdParty) || 0;
   var hiddenTPHtml = hiddenTP > 0
-    ? '<div class="r-meta-item"><span class="r-meta-value">' + hiddenTP + ' URL(s) de terceros ocultas</span></div>'
+    ? '<div class="r-meta-item"><span class="r-meta-value">' + hiddenTP + ' third-party URL(s) hidden</span></div>'
     : '';
 
   // --- Triage: pepitas y particion (shared/triage.js) ---
@@ -191,11 +191,11 @@ function generateReport(data) {
   function razonTexto(codigo) {
     var c = String(codigo == null ? '' : codigo);
     if (/^P[1-5]$/.test(c)) return c;
-    if (c === 'sev') return 'por severidad';
-    if (c === 'ia') return 'confirmado por IA';
-    if (c === 'consulta') return 'consulta capturada';
-    if (c === 'ejemplo') return 'valor de ejemplo';
-    if (c === 'tercero') return 'tercero';
+    if (c === 'sev') return 'by severity';
+    if (c === 'ia') return 'confirmed by AI';
+    if (c === 'consulta') return 'captured request';
+    if (c === 'ejemplo') return 'example value';
+    if (c === 'tercero') return 'third party';
     return '';
   }
 
@@ -208,7 +208,7 @@ function generateReport(data) {
 
   // Bloque "Donde vive la consulta": estructura inferida del codigo, todo escapado.
   function consultaHtml(c) {
-    var h = '<div class="r-consulta"><div class="r-consulta-title">Donde vive la consulta</div>';
+    var h = '<div class="r-consulta"><div class="r-consulta-title">Where the request lives</div>';
     var body = '';
     var valida = false;
     try { valida = !!(c && typeof c === 'object' && !Array.isArray(c)); } catch (e) { valida = false; }
@@ -218,20 +218,20 @@ function generateReport(data) {
       var metodo = typeof c.metodo === 'string' ? c.metodo : '';
       var url = typeof c.url === 'string' ? c.url : '';
       if (metodo || url) {
-        body += '<div class="r-consulta-meta">M&#xE9;todo: ' + esc(metodo || '?') +
+        body += '<div class="r-consulta-meta">Method: ' + esc(metodo || '?') +
           ' &middot; URL: ' + esc(url || '?') + '</div>';
       }
       var cabs = Array.isArray(c.cabeceras) ? c.cabeceras : [];
       var nombres = cabs.filter(function(x) { return typeof x === 'string' && x; }).map(esc);
-      if (nombres.length) body += '<div class="r-consulta-meta">Cabeceras: ' + nombres.join(', ') + '</div>';
+      if (nombres.length) body += '<div class="r-consulta-meta">Headers: ' + nombres.join(', ') + '</div>';
       var cuerpo = typeof c.cuerpo === 'string' ? c.cuerpo : '';
       var auth = typeof c.autenticacion === 'string' ? c.autenticacion : '';
       if (cuerpo || auth) {
-        body += '<div class="r-consulta-meta">Cuerpo: ' + esc(cuerpo || '?') +
-          ' &middot; Autenticaci&#xF3;n: ' + esc(auth || '?') + '</div>';
+        body += '<div class="r-consulta-meta">Body: ' + esc(cuerpo || '?') +
+          ' &middot; Authentication: ' + esc(auth || '?') + '</div>';
       }
     }
-    if (!body) body = '<div class="r-consulta-empty">no se encontro una llamada de red cerca del valor</div>';
+    if (!body) body = '<div class="r-consulta-empty">no network call found near the value</div>';
     return h + body + '</div>';
   }
 
@@ -242,7 +242,7 @@ function generateReport(data) {
       '<div class="r-finding-header">' +
         '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
           '<span class="r-finding-name">' + esc(f.patternName || 'Unknown') + '</span>' +
-          '<span class="r-pepita-score">Puntaje orientativo: ' + (Number(p.puntaje) || 0) + '</span>' +
+          '<span class="r-pepita-score">Indicative score: ' + (Number(p.puntaje) || 0) + '</span>' +
         '</div>' +
         '<span class="r-badge" style="background:' + c.bg + ';color:' + c.color + '">' +
           esc(String(f.severity || 'info').toUpperCase()) +
@@ -262,15 +262,15 @@ function generateReport(data) {
         var sc = (s && typeof s.context === 'string') ? s.context : '';
         var ctxRepetido = !!sc && ctxVistos[sc] === true;
         if (sc) ctxVistos[sc] = true;
-        return '<li><span class="r-pepita-script">' + esc(su || '(sin url)') + '</span>' +
+        return '<li><span class="r-pepita-script">' + esc(su || '(no url)') + '</span>' +
           (sc && !ctxRepetido ? ' <span class="r-pepita-ctx">' + esc(sc) + '</span>' : '') + '</li>';
       }).join('') + '</ul>';
     }
     if (idxCard >= 0) {
-      h += '<a class="r-pepita-link" href="#r-f-' + idxCard + '">Ver la tarjeta completa</a>';
+      h += '<a class="r-pepita-link" href="#r-f-' + idxCard + '">View full card</a>';
     }
-    h += '<div class="r-pepita-note">estructura inferida del c&#xF3;digo; validar a mano &middot; ' +
-      'puntaje orientativo, no una garant&#xED;a de bounty</div>';
+    h += '<div class="r-pepita-note">structure inferred from code; validate manually &middot; ' +
+      'indicative score, not a bounty guarantee</div>';
     return h + '</div>';
   }
 
@@ -278,7 +278,7 @@ function generateReport(data) {
   if (pepitas.length > 0) {
     usesTriageCss = true;
     pepitasHtml = '<section class="r-section r-pepitas">' +
-      '<div class="r-section-title">Pepitas</div>';
+      '<div class="r-section-title">Nuggets</div>';
     pepitas.forEach(function(p) {
       var idxCard = (p && p.finding) ? mainFindings.indexOf(p.finding) : -1;
       pepitasHtml += pepitaHtml(p, idxCard);
@@ -303,7 +303,7 @@ function generateReport(data) {
     var targetsWithIa = (data.targets || []).filter(function(t) { return t.iaVerdict; });
     if (targetsWithIa.length > 0) {
       iaHtml = '<section class="r-section">' +
-        '<div class="r-section-title">An&#xE1;lisis IA &#x2014; Correlaci&#xF3;n global</div>';
+        '<div class="r-section-title">AI Analysis &#x2014; Global correlation</div>';
       targetsWithIa.forEach(function(t) {
         var iv = t.iaVerdict;
         var fname = (t.url.split('/').pop().split('?')[0] || t.url).substring(0, 60);
@@ -325,13 +325,13 @@ function generateReport(data) {
           '<div class="r-ia-summary-header">&#x1F4E6; ' + esc(fname) + ' &mdash; ' + fcount + ' findings</div>' +
           (corrText ?
             '<div class="r-green-block">' +
-              '<div class="r-block-title">&#x1F7E2; Correlaci&#xF3;n</div>' +
+              '<div class="r-block-title">&#x1F7E2; Correlation</div>' +
               '<div class="r-block-text">' + esc(corrText) + '</div>' +
               refsHtml(corrRefs) +
             '</div>' : '') +
           (riskText ?
             '<div class="r-red-block" style="margin-top:8px">' +
-              '<div class="r-block-title">&#x1F534; Riesgo &amp; Vector de ataque</div>' +
+              '<div class="r-block-title">&#x1F534; Risk &amp; Attack vector</div>' +
               '<div class="r-block-text">' + esc(riskText) + '</div>' +
               refsHtml(riskRefs) +
             '</div>' : '') +
@@ -344,7 +344,7 @@ function generateReport(data) {
   // --- Suggested targets section ---
   var sugHtml = '';
   if ((data.suggestedTargets || []).length > 0 && data.reportType !== 'redteam') {
-    sugHtml = '<section class="r-section"><div class="r-section-title">Endpoints / Directorios detectados por IA</div>';
+    sugHtml = '<section class="r-section"><div class="r-section-title">Endpoints / Directories detected by AI</div>';
     data.suggestedTargets.forEach(function(t) {
       sugHtml +=
         '<div class="r-finding" style="border-left-color:#3bb300">' +
@@ -364,9 +364,9 @@ function generateReport(data) {
     var c = riskColors[f.severity] || riskColors.info;
     var conf = computeConfidence(f);
     var badgeHtml =
-      conf === 'alta' ? '<span class="r-badge badge-conf-alta">Confirmado IA &middot; Alta</span>' :
-      conf === 'media' ? '<span class="r-badge badge-conf-media">Patr&#xF3;n &middot; Media</span>' :
-      '<span class="r-badge badge-conf-baja">Patr&#xF3;n &middot; Baja</span>';
+      conf === 'alta' ? '<span class="r-badge badge-conf-alta">AI confirmed &middot; High</span>' :
+      conf === 'media' ? '<span class="r-badge badge-conf-media">Pattern &middot; Medium</span>' :
+      '<span class="r-badge badge-conf-baja">Pattern &middot; Low</span>';
     var fUrl = f.url || '';
     var fTs  = f.timestamp ? f.timestamp.replace('T', ' ').substring(0, 19) : '';
 
@@ -383,19 +383,19 @@ function generateReport(data) {
         '</div>' +
         '<div class="r-finding-meta">' + esc(fUrl) + (fTs ? ' &middot; ' + fTs : '') + '</div>' +
         '<div class="r-finding-match">' + esc((f.match || '').substring(0, 300)) + '</div>' +
-        (f.aiNote ? '<div class="r-finding-ainote">IA: ' + esc(f.aiNote) + '</div>' : '') +
+        (f.aiNote ? '<div class="r-finding-ainote">AI: ' + esc(f.aiNote) + '</div>' : '') +
         leadHtml(f) +
         fichaHtml(f) +
         (f.aiVerdict ?
           '<div class="r-risk-block">' +
-            '<div class="r-block-title">Riesgo &amp; Vector</div>' +
+            '<div class="r-block-title">Risk &amp; Vector</div>' +
             '<div class="r-block-text">' +
               ((typeof f.aiVerdict === 'object' && f.aiVerdict.isFalsePositive === true)
-                ? '&#x2298; Falso positivo (IA): ' + esc(f.aiVerdict.falsePositiveReason || '') + '<br>'
+                ? '&#x2298; False positive (AI): ' + esc(f.aiVerdict.falsePositiveReason || '') + '<br>'
                 : '') +
               (typeof f.aiVerdict === 'string'
                 ? esc(f.aiVerdict)
-                : (f.aiVerdict.description ? 'Qu&#xE9; es: ' + esc(f.aiVerdict.description) + '<br>' : '') +
+                : (f.aiVerdict.description ? 'What it is: ' + esc(f.aiVerdict.description) + '<br>' : '') +
                   (f.aiVerdict.attackVector ? 'Vector: ' + esc(f.aiVerdict.attackVector) : '')
               ) +
             '</div>' +
@@ -425,9 +425,9 @@ function generateReport(data) {
   if (particionActiva) {
     usesTriageCss = true;
     findingsHtml =
-      '<div class="r-section-sub">Reportables (' + nReportables + ')</div>' + reportablesHtml +
-      '<details class="r-postura"><summary>Postura y reconocimiento &mdash; ' + nPostura +
-        ' hallazgo(s)</summary><div class="r-postura-body">' + posturaHtml + '</div></details>';
+      '<div class="r-section-sub">Reportable (' + nReportables + ')</div>' + reportablesHtml +
+      '<details class="r-postura"><summary>Posture and recon &mdash; ' + nPostura +
+        ' finding(s)</summary><div class="r-postura-body">' + posturaHtml + '</div></details>';
   } else {
     findingsHtml = reportablesHtml;
   }
@@ -437,23 +437,23 @@ function generateReport(data) {
   if (rejectedFindings.length > 0) {
     rejectedHtml =
       '<section class="r-section"><details class="r-rejected">' +
-        '<summary>Descartados por IA &mdash; ' + rejectedFindings.length + ' hallazgo(s) marcados como falso positivo</summary>' +
-        '<p class="r-rejected-note">La IA identific&#xF3; estos hallazgos como falsos positivos. Excluidos de los conteos y del riesgo global. Se listan para auditor&#xED;a.</p>';
+        '<summary>Dismissed by AI &mdash; ' + rejectedFindings.length + ' finding(s) flagged as false positive</summary>' +
+        '<p class="r-rejected-note">The AI identified these findings as false positives. Excluded from the counts and the overall risk. Listed for auditing.</p>';
     rejectedFindings.forEach(function(f) {
       var rUrl = f.url || '';
       var rTs  = f.timestamp ? f.timestamp.replace('T', ' ').substring(0, 19) : '';
-      var reason = (f.aiVerdict && f.aiVerdict.falsePositiveReason) || '(sin motivo indicado)';
+      var reason = (f.aiVerdict && f.aiVerdict.falsePositiveReason) || '(no reason given)';
       rejectedHtml +=
         '<div class="r-finding r-finding--rejected">' +
           '<div class="r-finding-header">' +
             '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
               '<span class="r-finding-name">' + esc(f.patternName || 'Unknown') + '</span>' +
             '</div>' +
-            '<span class="r-badge r-badge--muted">' + esc((f.severity || 'info').toUpperCase()) + ' &middot; descartado</span>' +
+            '<span class="r-badge r-badge--muted">' + esc((f.severity || 'info').toUpperCase()) + ' &middot; dismissed</span>' +
           '</div>' +
           '<div class="r-finding-meta">' + esc(rUrl) + (rTs ? ' &middot; ' + rTs : '') + '</div>' +
           '<div class="r-finding-match">' + esc((f.match || '').substring(0, 300)) + '</div>' +
-          '<div class="r-rejected-reason"><strong>Motivo IA:</strong> ' + esc(reason) + '</div>' +
+          '<div class="r-rejected-reason"><strong>AI reason:</strong> ' + esc(reason) + '</div>' +
         '</div>';
     });
     rejectedHtml += '</details></section>';
@@ -461,7 +461,7 @@ function generateReport(data) {
 
   // --- Mapa de la superficie (IA) ---
   // Compuerta: >=1 hallazgo con lead objeto plano o >=1 "[DIA] URL reconstruida". La
-  // "Superficie de API expuesta" (agregador regex) por si sola no la abre. Sin compuerta
+  // "Exposed API surface" (agregador regex) por si sola no la abre. Sin compuerta
   // o con <3 endpoints distintos devuelve '' (HTML identico al de antes).
   // En Red Team la compuerta solo abre por leads: "[DIA] URL reconstruida" es info y se filtra.
   function renderSurfaceMap(findings, tabUrl, iaCoverage) {
@@ -499,7 +499,7 @@ function generateReport(data) {
     findings.forEach(function(f) {
       if (!f) return;
       var ab = esAbierto(f);
-      if (f.patternName === 'Superficie de API expuesta') {
+      if (f.patternName === 'Exposed API surface') {
         (Array.isArray(f.endpoints) ? f.endpoints : []).forEach(function(ep) {
           if (typeof ep === 'string') addEndpoint(ep, f.url, '', ab);
         });
@@ -539,9 +539,9 @@ function generateReport(data) {
     var partial = '';
     if (iaCoverage && typeof iaCoverage === 'object' && isFinite(iaCoverage.analyzed) && isFinite(iaCoverage.total) &&
         typeof iaCoverage.analyzed === 'number' && typeof iaCoverage.total === 'number' && iaCoverage.analyzed < iaCoverage.total) {
-      partial = ' <span class="r-map-partial">parcial: ' + iaCoverage.analyzed + ' de ' + iaCoverage.total + ' scripts analizados con IA</span>';
+      partial = ' <span class="r-map-partial">partial: ' + iaCoverage.analyzed + ' of ' + iaCoverage.total + ' scripts analyzed with AI</span>';
     }
-    var h = '<section class="r-section"><div class="r-section-title">Mapa de la superficie (IA)' + partial + '</div>';
+    var h = '<section class="r-section"><div class="r-section-title">Surface map (AI)' + partial + '</div>';
     Object.keys(groups).sort().forEach(function(host) {
       var total = 0;
       Object.keys(groups[host]).forEach(function(p) { total += groups[host][p].length; });
@@ -555,13 +555,13 @@ function generateReport(data) {
           var secret = e.scripts.some(function(s) { return secretScripts[s]; });
           var secretScript = secret ? e.scripts.filter(function(s) { return secretScripts[s]; })[0] : '';
           h += '<li><span class="r-map-path">' + esc((e.u.pathname + e.u.search).replace(/%7B/gi, '{').replace(/%7D/gi, '}')) + '</span>' +
-            (e.lead ? ' <span class="r-badge r-map-lead">pista ' + e.lead + '</span>' : '') +
-            (secret ? ' <span class="r-badge r-map-secret" title="' + esc(secretScript) + '">&#x1F511; secreto</span>' : '') +
-            (e.abierto ? ' <span class="r-badge r-map-open" title="Sugerencia: no se ve credencial en esta llamada; validar a mano">posible endpoint abierto (validar)</span>' : '') +
+            (e.lead ? ' <span class="r-badge r-map-lead">lead ' + e.lead + '</span>' : '') +
+            (secret ? ' <span class="r-badge r-map-secret" title="' + esc(secretScript) + '">&#x1F511; secret</span>' : '') +
+            (e.abierto ? ' <span class="r-badge r-map-open" title="Hint: no credential visible in this call; validate manually">possible open endpoint (validate)</span>' : '') +
             (e.scripts.length ? ' <span class="r-map-src">' + esc(e.scripts[0]) + (e.scripts.length > 1 ? ' (+' + (e.scripts.length - 1) + ')' : '') + '</span>' : '') +
             '</li>';
         });
-        if (extra) h += '<li class="r-map-more">+' + extra + ' m&#xE1;s</li>';
+        if (extra) h += '<li class="r-map-more">+' + extra + ' more</li>';
         h += '</ul></details>';
       });
       h += '</details>';
@@ -711,7 +711,7 @@ function generateReport(data) {
     'var btn=document.querySelector(".theme-toggle");' +
     'var saved=localStorage.getItem("jr-theme");' +
     'if(saved)document.body.dataset.theme=saved;' +
-    'function updateLabel(){btn.textContent=document.body.dataset.theme==="dark"?"☀ Claro":"🌙 Oscuro";}' +
+    'function updateLabel(){btn.textContent=document.body.dataset.theme==="dark"?"☀ Light":"🌙 Dark";}' +
     'btn.addEventListener("click",function(){' +
     'var t=document.body.dataset.theme==="dark"?"light":"dark";' +
     'document.body.dataset.theme=t;' +
@@ -721,14 +721,14 @@ function generateReport(data) {
     'updateLabel();' +
     '})();';
 
-  return '<!DOCTYPE html>\n<html lang="es">\n<head>\n' +
+  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n' +
     '<meta charset="UTF-8">\n' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">\n' +
     '<title>JS Recon Report ' + esc(dateStr) + '</title>\n' +
     '<style>\n' + CSS + '\n</style>\n' +
     '</head>\n' +
     '<body data-theme="dark">\n' +
-    '<button class="theme-toggle">&#x2600; Claro</button>\n' +
+    '<button class="theme-toggle">&#x2600; Light</button>\n' +
     '<div class="report">\n' +
 
     '<div class="r-header">\n' +
@@ -741,7 +741,7 @@ function generateReport(data) {
     '<div class="r-meta-item"><span class="r-meta-label">Target</span><span class="r-meta-value">' + esc(targetDisplay) + '</span></div>' +
     '<div class="r-meta-item"><span class="r-meta-label">Generated</span><span class="r-meta-value">' + esc(dateStr) + '</span></div>' +
     '<div class="r-meta-item"><span class="r-meta-label">Scripts</span><span class="r-meta-value">' + (stats.scriptsScanned || 0) + '</span></div>' +
-    '<div class="r-meta-item"><span class="r-meta-label">Tipo</span><span class="r-meta-value">' + esc(typeLabel) + '</span></div>' +
+    '<div class="r-meta-item"><span class="r-meta-label">Type</span><span class="r-meta-value">' + esc(typeLabel) + '</span></div>' +
     cleanedHtml +
     hiddenTPHtml +
     '</div>' +
@@ -759,13 +759,13 @@ function generateReport(data) {
     mapHtml +
 
     '<section class="r-section">\n' +
-    '<div class="r-section-title">Hallazgos por severidad</div>\n' +
+    '<div class="r-section-title">Findings by severity</div>\n' +
     '<div class="r-legend">' +
-      '<span class="r-badge badge-conf-alta">Confirmado IA &middot; Alta</span> confirmado por IA &nbsp; ' +
-      '<span class="r-badge badge-conf-media">Patr&#xF3;n &middot; Media</span> patr&#xF3;n de alta precisi&#xF3;n o valor de alta entrop&#xED;a &nbsp; ' +
-      '<span class="r-badge badge-conf-baja">Patr&#xF3;n &middot; Baja</span> solo patr&#xF3;n, sin confirmar por IA' +
+      '<span class="r-badge badge-conf-alta">AI confirmed &middot; High</span> confirmed by AI &nbsp; ' +
+      '<span class="r-badge badge-conf-media">Pattern &middot; Medium</span> high-precision pattern or high-entropy value &nbsp; ' +
+      '<span class="r-badge badge-conf-baja">Pattern &middot; Low</span> pattern only, not confirmed by AI' +
     '</div>\n' +
-    (findingsHtml || '<p style="color:var(--text-secondary);font-size:12px;padding:8px 0">Sin hallazgos.</p>') +
+    (findingsHtml || '<p style="color:var(--text-secondary);font-size:12px;padding:8px 0">No findings.</p>') +
     '\n</section>\n' +
     rejectedHtml +
 

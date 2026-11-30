@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "JS Recon Scanner",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Escanea scripts JavaScript en busqueda de APIs, tokens, infraestructura AWS/Cloudflare y otros artefactos sensibles. Integra analisis con IA multi-proveedor.",
   "browser_specific_settings": {
     "gecko": {

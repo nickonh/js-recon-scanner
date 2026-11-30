@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "JS Recon Scanner (English)",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Scans JavaScript files for APIs, tokens, AWS/Cloudflare infrastructure and other sensitive artifacts. Includes multi-provider AI analysis.",
   "permissions": [
     "activeTab",

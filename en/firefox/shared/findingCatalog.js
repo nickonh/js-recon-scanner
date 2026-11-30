@@ -5,200 +5,200 @@
  * inserta en un comando si cumple una lista segura; si no, se usa <VALOR>.
  */
 
-var SCOPE_NOTICE = 'Ejecutar solo contra sistemas dentro del alcance autorizado. Los comandos son de solo lectura, pero igualmente generan trafico.';
+var SCOPE_NOTICE = 'Run only against systems within the authorized scope. The commands are read-only, but they still generate traffic.';
 
 var SAFE_VALUE_DEFAULT = /^[A-Za-z0-9_\-.+\/=]{8,512}$/;
 
 var FINDING_CATALOG = {
   'aws-keys': {
     id: 'aws-keys',
-    categoria: 'Credenciales en la nube',
+    categoria: 'Cloud credentials',
     cwe: ['CWE-798', 'CWE-200'],
     vrt: 'Sensitive Data Exposure > Hardcoded Credentials',
     prioridad: 'P1',
-    impacto: 'Una clave de AWS valida permite acceder a recursos de la cuenta segun los permisos de su rol.',
+    impacto: 'A valid AWS key allows access to account resources according to the permissions of its role.',
     pasos: [
-      'Confirmar que la clave aparece en un recurso publico y no es un valor de ejemplo.',
-      'Localizar el secret access key asociado (suele estar cerca de la clave en el mismo archivo).',
-      'Validar la identidad con una llamada de solo lectura y detenerse ahi.',
-      'Reportar y recomendar rotacion inmediata de la clave.'
+      'Confirm that the key appears in a public resource and is not an example value.',
+      'Locate the associated secret access key (it is usually near the key in the same file).',
+      'Validate the identity with a read-only call and stop there.',
+      'Report it and recommend immediate rotation of the key.'
     ],
     comandos: [
       {
-        titulo: 'Identidad asociada a la clave',
+        titulo: 'Identity associated with the key',
         plantilla: 'AWS_ACCESS_KEY_ID="{{VALOR}}" AWS_SECRET_ACCESS_KEY="<SECRET>" aws sts get-caller-identity',
-        nota: 'Requiere el par de claves; sustituir <SECRET> por el secret access key encontrado.'
+        nota: 'Requires the key pair; replace <SECRET> with the secret access key found.'
       }
     ],
     referencias: [
-      { label: 'AWS: rotar claves de acceso', url: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/id-credentials-access-keys-update.html' },
+      { label: 'AWS: rotate access keys', url: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/id-credentials-access-keys-update.html' },
       { label: 'CWE-798', url: 'https://cwe.mitre.org/data/definitions/798.html' }
     ],
     valorSeguro: /^(AKIA|ASIA)[0-9A-Z]{16}$/,
     porPatron: {
       'AWS Secret Access Key': {
-        titulo: 'Identidad asociada al secret access key',
+        titulo: 'Identity associated with the secret access key',
         plantilla: 'AWS_ACCESS_KEY_ID="<ACCESS_KEY>" AWS_SECRET_ACCESS_KEY="<SECRET>" aws sts get-caller-identity',
-        nota: 'Sustituir <ACCESS_KEY> por el Access Key ID asociado y <SECRET> por el secret access key encontrado.'
+        nota: 'Replace <ACCESS_KEY> with the associated Access Key ID and <SECRET> with the secret access key found.'
       },
       'AWS Session Token': {
-        titulo: 'Identidad asociada al token de sesion',
+        titulo: 'Identity associated with the session token',
         plantilla: 'AWS_ACCESS_KEY_ID="<ACCESS_KEY>" AWS_SECRET_ACCESS_KEY="<SECRET>" AWS_SESSION_TOKEN="<SESSION_TOKEN>" aws sts get-caller-identity',
-        nota: 'Requiere las tres credenciales temporales (ASIA...); los tokens de sesion caducan.'
+        nota: 'Requires all three temporary credentials (ASIA...); session tokens expire.'
       }
     }
   },
   'google-api-key': {
     id: 'google-api-key',
-    categoria: 'Claves de API de Google',
+    categoria: 'Google API keys',
     cwe: ['CWE-200', 'CWE-798'],
     vrt: 'Sensitive Data Exposure > Disclosure of Secrets > For Internal Asset',
     prioridad: 'P4',
-    impacto: 'Una API key de Google (AIza...) expuesta no es reportable por si sola: Google la trata como un identificador de proyecto. Solo tiene impacto demostrable si la key no esta restringida y permite usar un servicio sensible o con costo.',
+    impacto: 'An exposed Google API key (AIza...) is not reportable on its own: Google treats it as a project identifier. It only has demonstrable impact if the key is unrestricted and allows use of a sensitive or billable service.',
     pasos: [
-      'Nota: una key AIza expuesta no es reportable sin impacto demostrable; demostrar primero que la key funciona y que servicio permite.',
-      'Comprobar si la key esta restringida (referrer, IP, API) probando un servicio inocuo como Static Maps.',
-      'Si responde 200 desde fuera del origen autorizado, la key no tiene restriccion efectiva; documentar el servicio y el posible abuso (costo, datos).',
-      'No generar trafico masivo ni probar servicios que lean o modifiquen datos de terceros.',
-      'Reportar con la evidencia del servicio afectado y recomendar restringir la key.'
+      'Note: an exposed AIza key is not reportable without demonstrable impact; first show that the key works and which service it allows.',
+      'Check whether the key is restricted (referrer, IP, API) by testing a harmless service such as Static Maps.',
+      'If it returns 200 from outside the authorized origin, the key has no effective restriction; document the service and the possible abuse (cost, data).',
+      'Do not generate bulk traffic or test services that read or modify third-party data.',
+      'Report with evidence of the affected service and recommend restricting the key.'
     ],
     comandos: [
       {
-        titulo: 'Probar la key contra Static Maps (solo cabeceras)',
+        titulo: 'Test the key against Static Maps (headers only)',
         plantilla: 'curl -sI "https://maps.googleapis.com/maps/api/staticmap?center=Berkeley,CA&zoom=14&size=400x400&key={{VALOR}}"',
-        nota: 'Una respuesta 200 indica que la key funciona para Static Maps; 403 sugiere restriccion o API no habilitada. Si el servidor no admite HEAD, abrir la URL en el navegador. Puede generar costo para el dueno.'
+        nota: 'A 200 response indicates that the key works for Static Maps; 403 suggests a restriction or a disabled API. If the server does not support HEAD, open the URL in the browser. It may generate cost for the owner.'
       }
     ],
     referencias: [
-      { label: 'Google Maps Static API: solicitud y parametros', url: 'https://developers.google.com/maps/documentation/maps-static/start' },
-      { label: 'Google Cloud: restringir API keys', url: 'https://docs.cloud.google.com/docs/authentication/api-keys' },
+      { label: 'Google Maps Static API: request and parameters', url: 'https://developers.google.com/maps/documentation/maps-static/start' },
+      { label: 'Google Cloud: restrict API keys', url: 'https://docs.cloud.google.com/docs/authentication/api-keys' },
       { label: 'CWE-200', url: 'https://cwe.mitre.org/data/definitions/200.html' }
     ],
     valorSeguro: /^AIza[0-9A-Za-z_-]{35}$/
   },
   'gcp-service-account': {
     id: 'gcp-service-account',
-    categoria: 'Credenciales en la nube',
+    categoria: 'Cloud credentials',
     cwe: ['CWE-798', 'CWE-200'],
     vrt: 'Sensitive Data Exposure > Hardcoded Credentials',
     prioridad: 'P1',
-    impacto: 'Un archivo de cuenta de servicio de GCP con clave privada permite autenticarse como esa cuenta con los permisos IAM que tenga.',
+    impacto: 'A GCP service account file with a private key allows authenticating as that account with whatever IAM permissions it has.',
     pasos: [
-      'Confirmar que el JSON contiene "private_key", "client_email" y "project_id" y que no es un valor de ejemplo.',
-      'No usar la clave para autenticarse mas alla de lo minimo necesario para probar la validez, y solo si el alcance lo permite.',
-      'Anotar client_email y project_id como evidencia; si se identifica el private_key_id, indicarlo en el reporte.',
-      'Recomendar eliminar y rotar la clave de la cuenta de servicio y revisar sus permisos.'
+      'Confirm that the JSON contains "private_key", "client_email" and "project_id" and that it is not an example value.',
+      'Do not use the key to authenticate beyond the minimum needed to prove validity, and only if the scope allows it.',
+      'Record client_email and project_id as evidence; if the private_key_id is identified, include it in the report.',
+      'Recommend deleting and rotating the service account key and reviewing its permissions.'
     ],
     comandos: [],
     referencias: [
-      { label: 'Google Cloud: buenas practicas para claves de cuentas de servicio', url: 'https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys' },
+      { label: 'Google Cloud: best practices for service account keys', url: 'https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys' },
       { label: 'CWE-798', url: 'https://cwe.mitre.org/data/definitions/798.html' }
     ]
   },
   'azure': {
     id: 'azure',
-    categoria: 'Credenciales en la nube',
+    categoria: 'Cloud credentials',
     cwe: ['CWE-798', 'CWE-200'],
     vrt: 'Sensitive Data Exposure > Hardcoded Credentials',
     prioridad: 'P2',
-    impacto: 'Una clave de cuenta de almacenamiento o un SAS token da acceso a los datos de la cuenta segun su alcance; los IDs de tenant y suscripcion son identificadores utiles para reconocimiento pero no son secretos por si solos.',
+    impacto: 'A storage account key or a SAS token grants access to the account data according to its scope; tenant and subscription IDs are useful identifiers for reconnaissance but are not secrets on their own.',
     pasos: [
-      'Identificar el tipo: clave de cuenta o connection string (acceso total), SAS token (acceso acotado y con expiracion) o solo identificadores.',
-      'Para un SAS token, revisar los parametros: sp (permisos), se (expiracion), sr (recurso) y spr/sip (protocolo, IP).',
-      'Si el alcance lo autoriza, validar con una lectura minima (por ejemplo listar un contenedor) usando Azure Storage Explorer o az CLI, sin descargar ni modificar datos.',
-      'Los IDs de tenant y suscripcion no son reportables por si solos; documentar solo si se combinan con una credencial.',
-      'Recomendar regenerar las claves (invalida los SAS firmados con ellas) y preferir SAS de delegacion de usuario.'
+      'Identify the type: account key or connection string (full access), SAS token (scoped access with expiration) or identifiers only.',
+      'For a SAS token, review the parameters: sp (permissions), se (expiry), sr (resource) and spr/sip (protocol, IP).',
+      'If the scope authorizes it, validate with a minimal read (for example listing a container) using Azure Storage Explorer or az CLI, without downloading or modifying data.',
+      'Tenant and subscription IDs are not reportable on their own; document them only if they are combined with a credential.',
+      'Recommend regenerating the keys (this invalidates SAS tokens signed with them) and preferring user delegation SAS.'
     ],
     comandos: [],
     porPatron: {
       'Azure Tenant ID': {
-        titulo: 'Confirmar que el tenant existe (documento OpenID publico)',
+        titulo: 'Confirm that the tenant exists (public OpenID document)',
         plantilla: 'curl -s https://login.microsoftonline.com/<TENANT_ID>/v2.0/.well-known/openid-configuration',
-        nota: 'Endpoint publico y sin autenticacion; sustituir <TENANT_ID> por el GUID encontrado. Solo confirma que el tenant existe.'
+        nota: 'Public, unauthenticated endpoint; replace <TENANT_ID> with the GUID found. It only confirms that the tenant exists.'
       }
     },
     referencias: [
-      { label: 'Microsoft Learn: administrar claves de acceso de la cuenta de almacenamiento', url: 'https://learn.microsoft.com/en-us/azure/storage/common/storage-account-keys-manage' },
-      { label: 'Microsoft Learn: documento de configuracion OpenID Connect', url: 'https://learn.microsoft.com/en-us/entra/identity-platform/v2-protocols-oidc' },
+      { label: 'Microsoft Learn: manage storage account access keys', url: 'https://learn.microsoft.com/en-us/azure/storage/common/storage-account-keys-manage' },
+      { label: 'Microsoft Learn: OpenID Connect configuration document', url: 'https://learn.microsoft.com/en-us/entra/identity-platform/v2-protocols-oidc' },
       { label: 'CWE-798', url: 'https://cwe.mitre.org/data/definitions/798.html' }
     ]
   },
   'firebase': {
     id: 'firebase',
-    categoria: 'Configuracion de Firebase',
+    categoria: 'Firebase configuration',
     cwe: ['CWE-284', 'CWE-200'],
     vrt: 'Server Security Misconfiguration > Misconfigured Cloud Storage',
     prioridad: 'P2',
-    impacto: 'Si las reglas de la Realtime Database permiten lectura publica, cualquiera puede leer su contenido; la config de Firebase por si sola (apiKey, projectId) es publica por diseno.',
+    impacto: 'If the Realtime Database rules allow public reads, anyone can read its contents; the Firebase config on its own (apiKey, projectId) is public by design.',
     pasos: [
-      'Extraer el nombre del proyecto o la databaseURL de la configuracion o de la URL encontrada.',
-      'Pedir solo las claves de primer nivel (shallow) del nodo raiz; una respuesta con datos indica lectura publica.',
-      'Si responde "Permission denied" las reglas estan cerradas y no hay hallazgo.',
-      'No leer ni descargar datos de usuarios; documentar la estructura de claves como evidencia.',
-      'Recomendar reglas de seguridad que exijan autenticacion.'
+      'Extract the project name or the databaseURL from the configuration or from the URL found.',
+      'Request only the top-level keys (shallow) of the root node; a response with data indicates public read access.',
+      'If it responds "Permission denied" the rules are closed and there is no finding.',
+      'Do not read or download user data; document the key structure as evidence.',
+      'Recommend security rules that require authentication.'
     ],
     comandos: [
       {
-        titulo: 'Leer claves de primer nivel de la Realtime Database',
+        titulo: 'Read top-level keys of the Realtime Database',
         plantilla: 'curl -s "{{VALOR}}/.json?shallow=true"',
-        nota: 'GET sin autenticacion; shallow devuelve solo las claves. Si hay datos, la base es publica.'
+        nota: 'Unauthenticated GET; shallow returns only the keys. If there is data, the database is public.'
       }
     ],
     porPatron: {
       'Firebase Config': {
-        titulo: 'Leer claves de primer nivel de la Realtime Database',
+        titulo: 'Read top-level keys of the Realtime Database',
         plantilla: 'curl -s "https://<PROYECTO>.firebaseio.com/.json?shallow=true"',
-        nota: 'Sustituir <PROYECTO> por el databaseURL/projectId de la config. Las bases creadas desde 2020 pueden usar otro dominio (firebasedatabase.app).'
+        nota: 'Replace <PROYECTO> with the databaseURL/projectId from the config. Databases created since 2020 may use another domain (firebasedatabase.app).'
       }
     },
     referencias: [
-      { label: 'Firebase: leer datos con la API REST', url: 'https://firebase.google.com/docs/database/rest/retrieve-data' },
-      { label: 'Firebase: reglas de seguridad', url: 'https://firebase.google.com/docs/rules/basics' },
+      { label: 'Firebase: read data with the REST API', url: 'https://firebase.google.com/docs/database/rest/retrieve-data' },
+      { label: 'Firebase: security rules', url: 'https://firebase.google.com/docs/rules/basics' },
       { label: 'CWE-284', url: 'https://cwe.mitre.org/data/definitions/284.html' }
     ],
     valorSeguro: /^https?:\/\/[a-z0-9][a-z0-9-]{2,63}\.firebaseio\.com$/
   },
   'cloudflare': {
     id: 'cloudflare',
-    categoria: 'Credenciales en la nube',
+    categoria: 'Cloud credentials',
     cwe: ['CWE-798', 'CWE-200'],
     vrt: 'Sensitive Data Exposure > Hardcoded Credentials',
     prioridad: 'P2',
-    impacto: 'Una Global API Key de Cloudflare da acceso a la cuenta; los IDs de zona y cuenta son identificadores no secretos pero sirven para reconocimiento; un secreto CF-Origin-Auth puede permitir saltarse la proteccion del origen.',
+    impacto: 'A Cloudflare Global API Key grants access to the account; zone and account IDs are non-secret identifiers but are useful for reconnaissance; a CF-Origin-Auth secret may allow bypassing origin protection.',
     pasos: [
-      'Identificar el tipo: API key/token, ID de zona o cuenta (identificadores) o secreto de autenticacion del origen.',
-      'Para una Global API Key hace falta tambien el email de la cuenta; si no esta disponible no se puede validar.',
-      'Validar con una llamada de lectura (listar zonas) y detenerse ahi; no cambiar DNS, reglas ni configuracion.',
-      'Los IDs de zona o cuenta no son reportables por si solos.',
-      'Recomendar rotar la clave y usar API tokens con permisos minimos.'
+      'Identify the type: API key/token, zone or account ID (identifiers) or origin authentication secret.',
+      'A Global API Key also requires the account email; if it is not available it cannot be validated.',
+      'Validate with a read call (list zones) and stop there; do not change DNS, rules or configuration.',
+      'Zone or account IDs are not reportable on their own.',
+      'Recommend rotating the key and using API tokens with minimal permissions.'
     ],
     comandos: [],
     porPatron: {
       'Cloudflare API Key': {
-        titulo: 'Listar zonas con la Global API Key (solo lectura)',
+        titulo: 'List zones with the Global API Key (read-only)',
         plantilla: 'curl -s https://api.cloudflare.com/client/v4/zones -H "X-Auth-Email: <EMAIL>" -H "X-Auth-Key: <KEY>"',
-        nota: 'Sustituir <EMAIL> y <KEY>. Si en cambio es un API token usar el encabezado "Authorization: Bearer <KEY>" contra /user/tokens/verify.'
+        nota: 'Replace <EMAIL> and <KEY>. If it is an API token instead, use the header "Authorization: Bearer <KEY>" against /user/tokens/verify.'
       }
     },
     referencias: [
-      { label: 'Cloudflare: verificar un API token', url: 'https://developers.cloudflare.com/api/resources/user/subresources/tokens/methods/verify/' },
-      { label: 'Cloudflare: Global API key y API tokens', url: 'https://developers.cloudflare.com/fundamentals/api/get-started/keys/' },
-      { label: 'Cloudflare: hacer llamadas a la API', url: 'https://developers.cloudflare.com/fundamentals/api/how-to/make-api-calls/' }
+      { label: 'Cloudflare: verify an API token', url: 'https://developers.cloudflare.com/api/resources/user/subresources/tokens/methods/verify/' },
+      { label: 'Cloudflare: Global API key and API tokens', url: 'https://developers.cloudflare.com/fundamentals/api/get-started/keys/' },
+      { label: 'Cloudflare: make API calls', url: 'https://developers.cloudflare.com/fundamentals/api/how-to/make-api-calls/' }
     ]
   },
   'private-key': {
     id: 'private-key',
-    categoria: 'Claves criptograficas',
+    categoria: 'Cryptographic keys',
     cwe: ['CWE-321', 'CWE-798'],
     vrt: 'Sensitive Data Exposure > Disclosure of Secrets',
     prioridad: 'P1',
-    impacto: 'Una clave privada expuesta permite suplantar al servidor o servicio (TLS, SSH, firma) y descifrar trafico o firmar en su nombre.',
+    impacto: 'An exposed private key allows impersonating the server or service (TLS, SSH, signing) and decrypting traffic or signing on its behalf.',
     pasos: [
-      'Confirmar que el bloque PEM esta completo (BEGIN y END) y no es un ejemplo o el texto de documentacion.',
-      'Guardar la clave en un archivo local con permisos restringidos; no subirla ni usarla contra el sistema.',
-      'Localmente, con openssl, comprobar que es valida y obtener su huella o clave publica (por ejemplo openssl pkey -in archivo -pubout) sin conectarse a ningun servidor.',
-      'Si hay un certificado asociado, comparar las claves publicas para saber que servicio compromete.',
-      'Reportar sin incluir la clave completa y recomendar revocar y rotar.'
+      'Confirm that the PEM block is complete (BEGIN and END) and is not an example or documentation text.',
+      'Save the key to a local file with restricted permissions; do not upload it or use it against the system.',
+      'Locally, with openssl, check that it is valid and obtain its fingerprint or public key (for example openssl pkey -in file -pubout) without connecting to any server.',
+      'If there is an associated certificate, compare the public keys to find out which service it compromises.',
+      'Report without including the full key and recommend revoking and rotating it.'
     ],
     comandos: [],
     referencias: [
@@ -208,16 +208,16 @@ var FINDING_CATALOG = {
   },
   'database-uri': {
     id: 'database-uri',
-    categoria: 'Credenciales en la nube',
+    categoria: 'Cloud credentials',
     cwe: ['CWE-798', 'CWE-312'],
     vrt: 'Sensitive Data Exposure > Hardcoded Credentials',
     prioridad: 'P1',
-    impacto: 'Una URI de base de datos con usuario y contrasena puede dar acceso directo a los datos si el servicio es alcanzable.',
+    impacto: 'A database URI with a username and password may give direct access to the data if the service is reachable.',
     pasos: [
-      'Verificar si la URI incluye usuario, contrasena y host reales (no localhost ni valores de ejemplo).',
-      'No conectarse a la base de datos sin autorizacion expresa del programa o del cliente.',
-      'Comprobar solo de forma pasiva si el host es publico (resolucion DNS, rango de IP) sin abrir conexiones al servicio.',
-      'Reportar con la URI censurada (ocultar la contrasena) y recomendar rotar la credencial y restringir el acceso por red.'
+      'Check whether the URI includes a real username, password and host (not localhost or example values).',
+      'Do not connect to the database without explicit authorization from the program or the client.',
+      'Only check passively whether the host is public (DNS resolution, IP range) without opening connections to the service.',
+      'Report with the URI redacted (hide the password) and recommend rotating the credential and restricting network access.'
     ],
     comandos: [],
     referencias: [
@@ -227,40 +227,40 @@ var FINDING_CATALOG = {
   },
   'url-credentials': {
     id: 'url-credentials',
-    categoria: 'Credenciales en URL',
+    categoria: 'Credentials in URL',
     cwe: ['CWE-522', 'CWE-798'],
     vrt: 'Sensitive Data Exposure > Hardcoded Credentials',
     prioridad: 'P2',
-    impacto: 'Una URL con usuario y contrasena embebidos expone credenciales que pueden servir para autenticarse en el servicio al que apunta.',
+    impacto: 'A URL with an embedded username and password exposes credentials that may be used to authenticate to the service it points to.',
     pasos: [
-      'Identificar el servicio al que apunta la URL y verificar que no es un valor de ejemplo.',
-      'No autenticarse contra el servicio sin autorizacion expresa del programa o del cliente.',
-      'Evaluar el impacto segun el tipo de servicio (repositorio, base de datos, panel, API).',
-      'Reportar con la credencial censurada y recomendar rotarla y no incrustar credenciales en URLs.'
+      'Identify the service the URL points to and verify that it is not an example value.',
+      'Do not authenticate against the service without explicit authorization from the program or the client.',
+      'Assess the impact according to the type of service (repository, database, panel, API).',
+      'Report with the credential redacted and recommend rotating it and not embedding credentials in URLs.'
     ],
     comandos: [],
     referencias: [
-      { label: 'RFC 3986: seccion 3.2.1 (userinfo)', url: 'https://www.rfc-editor.org/rfc/rfc3986#section-3.2.1' },
+      { label: 'RFC 3986: section 3.2.1 (userinfo)', url: 'https://www.rfc-editor.org/rfc/rfc3986#section-3.2.1' },
       { label: 'CWE-522', url: 'https://cwe.mitre.org/data/definitions/522.html' }
     ]
   },
   'jwt': {
     id: 'jwt',
-    categoria: 'Tokens de sesion',
+    categoria: 'Session tokens',
     cwe: ['CWE-522', 'CWE-200'],
     vrt: 'Sensitive Data Exposure > Token Leakage',
     prioridad: 'P3',
-    impacto: 'Un JWT expuesto puede revelar claims internos y, si no ha expirado, permitir suplantar al usuario.',
+    impacto: 'An exposed JWT may reveal internal claims and, if it has not expired, allow impersonating the user.',
     pasos: [
-      'Decodificar el token sin red y revisar claims (exp, iss, sub, roles).',
-      'Comprobar si ya expiro (claim exp).',
-      'Reportar con la evidencia del contenido decodificado.'
+      'Decode the token offline and review the claims (exp, iss, sub, roles).',
+      'Check whether it has already expired (exp claim).',
+      'Report with evidence of the decoded content.'
     ],
     comandos: [
       {
-        titulo: 'Decodificar payload (offline)',
+        titulo: 'Decode payload (offline)',
         plantilla: 'echo {{VALOR}} | cut -d. -f2 | tr "_-" "/+" | base64 -d',
-        nota: 'Sin trafico de red. tr pasa de base64url a base64; si base64 avisa por padding, anadir "=" o "==" al final del segmento.'
+        nota: 'No network traffic. tr converts base64url to base64; if base64 complains about padding, append "=" or "==" to the end of the segment.'
       }
     ],
     referencias: [
@@ -271,114 +271,114 @@ var FINDING_CATALOG = {
   },
   'saas-token': {
     id: 'saas-token',
-    categoria: 'Tokens de servicios SaaS',
+    categoria: 'SaaS service tokens',
     cwe: ['CWE-798', 'CWE-200'],
     vrt: 'Sensitive Data Exposure > Disclosure of Secrets > For Publicly Accessible Asset',
     prioridad: 'P2',
-    impacto: 'Un token de API de un proveedor SaaS valido da acceso a la cuenta o proyecto del dueno segun sus permisos (datos, costos, envio de mensajes, despliegues). La prioridad es una estimacion: depende del proveedor y de los permisos reales del token.',
+    impacto: 'A valid API token from a SaaS provider grants access to the account or project of the owner according to its permissions (data, costs, sending messages, deployments). The priority is an estimate: it depends on the provider and the actual permissions of the token.',
     pasos: [
-      'Identificar el proveedor por el prefijo del token y confirmar que no es un valor de ejemplo o de documentacion.',
-      'Validar con UNA llamada de identidad de solo lectura al endpoint oficial del proveedor y detenerse ahi.',
-      'No listar ni descargar datos, no crear ni modificar recursos, no enviar mensajes ni generar costo.',
-      'Anotar el tipo de token, los permisos que revela la respuesta y la cuenta afectada; reportar con el token censurado.',
-      'Recomendar revocar y rotar el token y usar permisos minimos y restricciones de IP o ambito cuando el proveedor lo permita.'
+      'Identify the provider by the token prefix and confirm that it is not an example or documentation value.',
+      'Validate with ONE read-only identity call to the official provider endpoint and stop there.',
+      'Do not list or download data, do not create or modify resources, do not send messages or generate cost.',
+      'Record the token type, the permissions revealed by the response and the affected account; report with the token redacted.',
+      'Recommend revoking and rotating the token and using minimal permissions and IP or scope restrictions when the provider allows it.'
     ],
     comandos: [],
     valorSeguro: /^[A-Za-z0-9][A-Za-z0-9_.-]{7,511}$/,
     porPatron: {
-      'GitHub Token': { titulo: 'Identidad del token en GitHub', plantilla: 'curl -s https://api.github.com/user -H "Authorization: Bearer {{VALOR}}"', nota: 'GET /user devuelve el usuario dueno del token; las cabeceras de la respuesta indican los scopes (curl -sI).', valorSeguro: /^(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,255}$/ },
-      'GitHub Token (HTML)': { titulo: 'Identidad del token en GitHub', plantilla: 'curl -s https://api.github.com/user -H "Authorization: Bearer {{VALOR}}"', nota: 'GET /user devuelve el usuario dueno del token.', valorSeguro: /^(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,255}$/ },
-      'GitHub OAuth Token': { titulo: 'Identidad del token en GitHub', plantilla: 'curl -s https://api.github.com/user -H "Authorization: Bearer {{VALOR}}"', nota: 'GET /user devuelve el usuario que autorizo la app OAuth.', valorSeguro: /^(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,255}$/ },
-      'GitHub App Token': { titulo: 'Identidad del token en GitHub', plantilla: 'curl -s https://api.github.com/user -H "Authorization: Bearer {{VALOR}}"', nota: 'Un token de instalacion de GitHub App (ghs_) puede responder 403 en /user; en ese caso probar GET https://api.github.com/installation/repositories.', valorSeguro: /^(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,255}$/ },
-      'GitHub Fine-Grained Token': { titulo: 'Identidad del token en GitHub', plantilla: 'curl -s https://api.github.com/user -H "Authorization: Bearer {{VALOR}}"', nota: 'GET /user devuelve el usuario dueno del token.', valorSeguro: /^github_pat_[A-Za-z0-9_]{22,255}$/ },
-      'GitLab Token': { titulo: 'Identidad del token en GitLab', plantilla: 'curl -s "https://gitlab.com/api/v4/user" -H "PRIVATE-TOKEN: {{VALOR}}"', nota: 'Para una instancia self-managed sustituir gitlab.com por el host donde se encontro el token.', valorSeguro: /^glpat-[A-Za-z0-9_-]{20,255}$/ },
-      'Stripe Secret Key': { titulo: 'Saldo de la cuenta Stripe (lectura)', plantilla: 'curl -s https://api.stripe.com/v1/balance -u "{{VALOR}}:"', nota: 'GET /v1/balance solo lee el saldo. Una clave test (sk_test_) no es un hallazgo de impacto.', valorSeguro: /^(sk|rk)_(live|test)_[A-Za-z0-9]{16,255}$/ },
-      'Stripe Secret Key (HTML)': { titulo: 'Saldo de la cuenta Stripe (lectura)', plantilla: 'curl -s https://api.stripe.com/v1/balance -u "{{VALOR}}:"', nota: 'GET /v1/balance solo lee el saldo.', valorSeguro: /^(sk|rk)_(live|test)_[A-Za-z0-9]{16,255}$/ },
-      'Stripe Restricted Key': { titulo: 'Saldo de la cuenta Stripe (lectura)', plantilla: 'curl -s https://api.stripe.com/v1/balance -u "{{VALOR}}:"', nota: 'Una clave restringida (rk_) puede carecer del permiso de saldo y responder 403: eso no la invalida; indica sus permisos.', valorSeguro: /^(sk|rk)_(live|test)_[A-Za-z0-9]{16,255}$/ },
-      'Twilio SID': { titulo: 'Cuenta Twilio (lectura)', plantilla: 'curl -s -u "{{VALOR}}:<AUTH_TOKEN>" "https://api.twilio.com/2010-04-01/Accounts/{{VALOR}}.json"', nota: 'El Account SID por si solo no es secreto; hace falta el Auth Token (sustituir <AUTH_TOKEN>).', valorSeguro: /^AC[a-f0-9]{32}$/ },
-      'Twilio Auth Token': { titulo: 'Cuenta Twilio (lectura)', plantilla: 'curl -s -u "<ACCOUNT_SID>:<AUTH_TOKEN>" "https://api.twilio.com/2010-04-01/Accounts/<ACCOUNT_SID>.json"', nota: 'Sustituir <ACCOUNT_SID> (AC...) y <AUTH_TOKEN> por los valores encontrados.' },
-      'SendGrid API Key': { titulo: 'Permisos (scopes) de la API key de SendGrid', plantilla: 'curl -s https://api.sendgrid.com/v3/scopes -H "Authorization: Bearer {{VALOR}}"', nota: 'Solo lista los scopes de la propia key; no envia correo.', valorSeguro: /^SG\.[A-Za-z0-9]{22}\.[A-Za-z0-9_-]{43}$/ },
-      'Mailgun API Key': { titulo: 'Dominios de la cuenta Mailgun (lectura)', plantilla: 'curl -s -u "api:{{VALOR}}" "https://api.mailgun.net/v4/domains"', nota: 'Usuario literal "api". Para cuentas en la region EU usar api.eu.mailgun.net.', valorSeguro: /^key-[0-9a-z]{32,128}$/ },
-      'DigitalOcean Token': { titulo: 'Cuenta de DigitalOcean (lectura)', plantilla: 'curl -s https://api.digitalocean.com/v2/account -H "Authorization: Bearer {{VALOR}}"', nota: 'Requiere el scope account:read; un 403 no invalida el token.', valorSeguro: /^do[por]_v1_[A-Za-z0-9_-]{48,255}$/ },
-      'Netlify Token': { titulo: 'Usuario actual en Netlify', plantilla: 'curl -s https://api.netlify.com/api/v1/user -H "Authorization: Bearer {{VALOR}}"', nota: 'Devuelve el perfil del dueno del token.', valorSeguro: /^nfp_[A-Za-z0-9]{36,255}$/ },
-      'Heroku API Key': { titulo: 'Cuenta de Heroku (lectura)', plantilla: 'curl -s https://api.heroku.com/account -H "Accept: application/vnd.heroku+json; version=3" -H "Authorization: Bearer <TOKEN>"', nota: 'El hallazgo incluye el contexto (nombre de la variable), por eso el token va como marcador <TOKEN>.' },
-      'Vercel Token': { titulo: 'Usuario actual en Vercel', plantilla: 'curl -s https://api.vercel.com/v2/user -H "Authorization: Bearer <TOKEN>"', nota: 'El hallazgo incluye el contexto, por eso el token va como marcador <TOKEN>.' },
-      'HashiCorp Vault Token': { titulo: 'Informacion del propio token en Vault', plantilla: 'curl -s "https://<VAULT_HOST>/v1/auth/token/lookup-self" -H "X-Vault-Token: {{VALOR}}"', nota: 'Sustituir <VAULT_HOST> por el host de Vault (a menudo con :8200) visto junto al token. lookup-self solo consulta el propio token.', valorSeguro: /^s\.[A-Za-z0-9]{24}$/ },
-      'Datadog API Key': { titulo: 'Validar la API key de Datadog', plantilla: 'curl -s "https://api.datadoghq.com/api/v1/validate" -H "DD-API-KEY: <API_KEY>"', nota: 'Responde 200 si la key es valida y 403 si no. Otras regiones usan api.datadoghq.eu, api.us3.datadoghq.com, etc. El token va como marcador <API_KEY>.' },
-      'Anthropic API Key': { titulo: 'Listar modelos disponibles (lectura)', plantilla: 'curl -s https://api.anthropic.com/v1/models -H "x-api-key: {{VALOR}}" -H "anthropic-version: 2023-06-01"', nota: 'No genera tokens de inferencia. Una clave admin (sk-ant-admin01) puede no tener acceso a /v1/models.', valorSeguro: /^sk-ant-(api03|admin01)-[A-Za-z0-9_-]{85,255}$/ },
-      'OpenAI Project Key': { titulo: 'Listar modelos disponibles (lectura)', plantilla: 'curl -s https://api.openai.com/v1/models -H "Authorization: Bearer {{VALOR}}"', nota: 'No genera tokens de inferencia ni costo.', valorSeguro: /^sk-proj-[A-Za-z0-9_-]{50,255}$/ },
-      'Airtable API Key': { titulo: 'Identidad del token en Airtable', plantilla: 'curl -s https://api.airtable.com/v0/meta/whoami -H "Authorization: Bearer {{VALOR}}"', nota: 'No requiere scopes y solo devuelve el id del usuario.', valorSeguro: /^pat[A-Za-z0-9]{14}\.[A-Za-z0-9]{64}$/ }
+      'GitHub Token': { titulo: 'Token identity on GitHub', plantilla: 'curl -s https://api.github.com/user -H "Authorization: Bearer {{VALOR}}"', nota: 'GET /user returns the user who owns the token; the response headers indicate the scopes (curl -sI).', valorSeguro: /^(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,255}$/ },
+      'GitHub Token (HTML)': { titulo: 'Token identity on GitHub', plantilla: 'curl -s https://api.github.com/user -H "Authorization: Bearer {{VALOR}}"', nota: 'GET /user returns the user who owns the token.', valorSeguro: /^(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,255}$/ },
+      'GitHub OAuth Token': { titulo: 'Token identity on GitHub', plantilla: 'curl -s https://api.github.com/user -H "Authorization: Bearer {{VALOR}}"', nota: 'GET /user returns the user who authorized the OAuth app.', valorSeguro: /^(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,255}$/ },
+      'GitHub App Token': { titulo: 'Token identity on GitHub', plantilla: 'curl -s https://api.github.com/user -H "Authorization: Bearer {{VALOR}}"', nota: 'A GitHub App installation token (ghs_) may return 403 on /user; in that case try GET https://api.github.com/installation/repositories.', valorSeguro: /^(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,255}$/ },
+      'GitHub Fine-Grained Token': { titulo: 'Token identity on GitHub', plantilla: 'curl -s https://api.github.com/user -H "Authorization: Bearer {{VALOR}}"', nota: 'GET /user returns the user who owns the token.', valorSeguro: /^github_pat_[A-Za-z0-9_]{22,255}$/ },
+      'GitLab Token': { titulo: 'Token identity on GitLab', plantilla: 'curl -s "https://gitlab.com/api/v4/user" -H "PRIVATE-TOKEN: {{VALOR}}"', nota: 'For a self-managed instance replace gitlab.com with the host where the token was found.', valorSeguro: /^glpat-[A-Za-z0-9_-]{20,255}$/ },
+      'Stripe Secret Key': { titulo: 'Stripe account balance (read)', plantilla: 'curl -s https://api.stripe.com/v1/balance -u "{{VALOR}}:"', nota: 'GET /v1/balance only reads the balance. A test key (sk_test_) is not an impactful finding.', valorSeguro: /^(sk|rk)_(live|test)_[A-Za-z0-9]{16,255}$/ },
+      'Stripe Secret Key (HTML)': { titulo: 'Stripe account balance (read)', plantilla: 'curl -s https://api.stripe.com/v1/balance -u "{{VALOR}}:"', nota: 'GET /v1/balance only reads the balance.', valorSeguro: /^(sk|rk)_(live|test)_[A-Za-z0-9]{16,255}$/ },
+      'Stripe Restricted Key': { titulo: 'Stripe account balance (read)', plantilla: 'curl -s https://api.stripe.com/v1/balance -u "{{VALOR}}:"', nota: 'A restricted key (rk_) may lack the balance permission and return 403: that does not invalidate it; it reflects its permissions.', valorSeguro: /^(sk|rk)_(live|test)_[A-Za-z0-9]{16,255}$/ },
+      'Twilio SID': { titulo: 'Twilio account (read)', plantilla: 'curl -s -u "{{VALOR}}:<AUTH_TOKEN>" "https://api.twilio.com/2010-04-01/Accounts/{{VALOR}}.json"', nota: 'The Account SID on its own is not secret; the Auth Token is also needed (replace <AUTH_TOKEN>).', valorSeguro: /^AC[a-f0-9]{32}$/ },
+      'Twilio Auth Token': { titulo: 'Twilio account (read)', plantilla: 'curl -s -u "<ACCOUNT_SID>:<AUTH_TOKEN>" "https://api.twilio.com/2010-04-01/Accounts/<ACCOUNT_SID>.json"', nota: 'Replace <ACCOUNT_SID> (AC...) and <AUTH_TOKEN> with the values found.' },
+      'SendGrid API Key': { titulo: 'SendGrid API key permissions (scopes)', plantilla: 'curl -s https://api.sendgrid.com/v3/scopes -H "Authorization: Bearer {{VALOR}}"', nota: 'Only lists the scopes of the key itself; it does not send email.', valorSeguro: /^SG\.[A-Za-z0-9]{22}\.[A-Za-z0-9_-]{43}$/ },
+      'Mailgun API Key': { titulo: 'Mailgun account domains (read)', plantilla: 'curl -s -u "api:{{VALOR}}" "https://api.mailgun.net/v4/domains"', nota: 'Literal username "api". For accounts in the EU region use api.eu.mailgun.net.', valorSeguro: /^key-[0-9a-z]{32,128}$/ },
+      'DigitalOcean Token': { titulo: 'DigitalOcean account (read)', plantilla: 'curl -s https://api.digitalocean.com/v2/account -H "Authorization: Bearer {{VALOR}}"', nota: 'Requires the account:read scope; a 403 does not invalidate the token.', valorSeguro: /^do[por]_v1_[A-Za-z0-9_-]{48,255}$/ },
+      'Netlify Token': { titulo: 'Current user on Netlify', plantilla: 'curl -s https://api.netlify.com/api/v1/user -H "Authorization: Bearer {{VALOR}}"', nota: 'Returns the profile of the token owner.', valorSeguro: /^nfp_[A-Za-z0-9]{36,255}$/ },
+      'Heroku API Key': { titulo: 'Heroku account (read)', plantilla: 'curl -s https://api.heroku.com/account -H "Accept: application/vnd.heroku+json; version=3" -H "Authorization: Bearer <TOKEN>"', nota: 'The finding includes context (the variable name), so the token goes in as the <TOKEN> placeholder.' },
+      'Vercel Token': { titulo: 'Current user on Vercel', plantilla: 'curl -s https://api.vercel.com/v2/user -H "Authorization: Bearer <TOKEN>"', nota: 'The finding includes context, so the token goes in as the <TOKEN> placeholder.' },
+      'HashiCorp Vault Token': { titulo: 'Information about the token itself in Vault', plantilla: 'curl -s "https://<VAULT_HOST>/v1/auth/token/lookup-self" -H "X-Vault-Token: {{VALOR}}"', nota: 'Replace <VAULT_HOST> with the Vault host (often with :8200) seen next to the token. lookup-self only queries the token itself.', valorSeguro: /^s\.[A-Za-z0-9]{24}$/ },
+      'Datadog API Key': { titulo: 'Validate the Datadog API key', plantilla: 'curl -s "https://api.datadoghq.com/api/v1/validate" -H "DD-API-KEY: <API_KEY>"', nota: 'Returns 200 if the key is valid and 403 if not. Other regions use api.datadoghq.eu, api.us3.datadoghq.com, etc. The token goes in as the <API_KEY> placeholder.' },
+      'Anthropic API Key': { titulo: 'List available models (read)', plantilla: 'curl -s https://api.anthropic.com/v1/models -H "x-api-key: {{VALOR}}" -H "anthropic-version: 2023-06-01"', nota: 'Does not generate inference tokens. An admin key (sk-ant-admin01) may not have access to /v1/models.', valorSeguro: /^sk-ant-(api03|admin01)-[A-Za-z0-9_-]{85,255}$/ },
+      'OpenAI Project Key': { titulo: 'List available models (read)', plantilla: 'curl -s https://api.openai.com/v1/models -H "Authorization: Bearer {{VALOR}}"', nota: 'Does not generate inference tokens or cost.', valorSeguro: /^sk-proj-[A-Za-z0-9_-]{50,255}$/ },
+      'Airtable API Key': { titulo: 'Token identity on Airtable', plantilla: 'curl -s https://api.airtable.com/v0/meta/whoami -H "Authorization: Bearer {{VALOR}}"', nota: 'Does not require scopes and only returns the user id.', valorSeguro: /^pat[A-Za-z0-9]{14}\.[A-Za-z0-9]{64}$/ }
     },
     referencias: [
-      { label: 'GitHub: obtener el usuario autenticado', url: 'https://docs.github.com/en/rest/users/users#get-the-authenticated-user' },
-      { label: 'GitLab: autenticacion de la API REST', url: 'https://docs.gitlab.com/api/rest/authentication/' },
-      { label: 'Stripe: consultar el saldo', url: 'https://docs.stripe.com/api/balance/balance_retrieve' },
-      { label: 'SendGrid: scopes de la key actual', url: 'https://www.twilio.com/docs/sendgrid/api-reference/api-key-permissions/retrieve-a-list-of-scopes-for-which-this-user-has-access' },
-      { label: 'Twilio: cuenta (REST API)', url: 'https://www.twilio.com/docs/iam/api/account' },
-      { label: 'Mailgun: autenticacion y dominios', url: 'https://documentation.mailgun.com/docs/mailgun/api-reference/authentication' },
-      { label: 'DigitalOcean: informacion de la cuenta', url: 'https://docs.digitalocean.com/reference/api/reference/account/' },
+      { label: 'GitHub: get the authenticated user', url: 'https://docs.github.com/en/rest/users/users#get-the-authenticated-user' },
+      { label: 'GitLab: REST API authentication', url: 'https://docs.gitlab.com/api/rest/authentication/' },
+      { label: 'Stripe: retrieve the balance', url: 'https://docs.stripe.com/api/balance/balance_retrieve' },
+      { label: 'SendGrid: scopes of the current key', url: 'https://www.twilio.com/docs/sendgrid/api-reference/api-key-permissions/retrieve-a-list-of-scopes-for-which-this-user-has-access' },
+      { label: 'Twilio: account (REST API)', url: 'https://www.twilio.com/docs/iam/api/account' },
+      { label: 'Mailgun: authentication and domains', url: 'https://documentation.mailgun.com/docs/mailgun/api-reference/authentication' },
+      { label: 'DigitalOcean: account information', url: 'https://docs.digitalocean.com/reference/api/reference/account/' },
       { label: 'Netlify: API (getCurrentUser)', url: 'https://open-api.netlify.com/' },
       { label: 'Heroku: Platform API (GET /account)', url: 'https://devcenter.heroku.com/articles/platform-api-reference' },
-      { label: 'Vercel: obtener el usuario', url: 'https://vercel.com/docs/rest-api/reference/endpoints/user/get-the-user' },
+      { label: 'Vercel: get the user', url: 'https://vercel.com/docs/rest-api/reference/endpoints/user/get-the-user' },
       { label: 'Vault: token lookup-self', url: 'https://developer.hashicorp.com/vault/api-docs/auth/token' },
-      { label: 'Datadog: validar API key', url: 'https://docs.datadoghq.com/api/latest/authentication/validate-api-key/' },
-      { label: 'Anthropic: listar modelos', url: 'https://platform.claude.com/docs/en/api/models-list' },
-      { label: 'OpenAI: listar modelos', url: 'https://developers.openai.com/api/reference/resources/models/methods/list' },
+      { label: 'Datadog: validate API key', url: 'https://docs.datadoghq.com/api/latest/authentication/validate-api-key/' },
+      { label: 'Anthropic: list models', url: 'https://platform.claude.com/docs/en/api/models-list' },
+      { label: 'OpenAI: list models', url: 'https://developers.openai.com/api/reference/resources/models/methods/list' },
       { label: 'Airtable: whoami', url: 'https://airtable.com/developers/web/api/get-user-id-scopes' },
       { label: 'CWE-798', url: 'https://cwe.mitre.org/data/definitions/798.html' }
     ]
   },
   'webhook': {
     id: 'webhook',
-    categoria: 'Webhooks expuestos',
+    categoria: 'Exposed webhooks',
     cwe: ['CWE-200', 'CWE-522'],
     vrt: 'Sensitive Data Exposure > Disclosure of Secrets > For Publicly Accessible Asset',
     prioridad: 'P3',
-    impacto: 'Quien conozca la URL de un webhook entrante puede publicar mensajes en el canal del dueno (suplantacion, phishing interno). La prioridad es una estimacion.',
+    impacto: 'Anyone who knows the URL of an incoming webhook can post messages to the channel of the owner (impersonation, internal phishing). The priority is an estimate.',
     pasos: [
-      'Identificar el servicio por el dominio (Slack, Discord, Microsoft Teams u otro) y verificar que no es un valor de ejemplo.',
-      'NO enviar mensajes de prueba al webhook: cualquier POST publica contenido en el canal de la victima. Si el programa exige demostrar la escritura, pedir autorizacion expresa y enviar un solo mensaje inocuo y claramente identificado.',
-      'Slack y Microsoft Teams: no hay una consulta de solo lectura documentada para validar el webhook; la validacion es solo analisis del formato de la URL y de su contexto.',
-      'Discord: un GET de la URL devuelve los metadatos del webhook (nombre, canal, servidor) sin enviar nada.',
-      'Reportar con la URL censurada y recomendar revocar y regenerar el webhook.'
+      'Identify the service by its domain (Slack, Discord, Microsoft Teams or other) and verify that it is not an example value.',
+      'Do NOT send test messages to the webhook: any POST publishes content in the channel of the victim. If the program requires demonstrating write access, request explicit authorization and send a single harmless, clearly identified message.',
+      'Slack and Microsoft Teams: there is no documented read-only query to validate the webhook; validation is limited to analyzing the URL format and its context.',
+      'Discord: a GET on the URL returns the webhook metadata (name, channel, server) without sending anything.',
+      'Report with the URL redacted and recommend revoking and regenerating the webhook.'
     ],
     comandos: [],
     porPatron: {
       'Discord Webhook': {
-        titulo: 'Metadatos del webhook de Discord (GET, no publica)',
+        titulo: 'Discord webhook metadata (GET, does not post)',
         plantilla: 'curl -s "https://discord.com/api/webhooks/<ID>/<TOKEN>"',
-        nota: 'Sustituir <ID> y <TOKEN> por las dos ultimas partes de la URL. Es un GET: devuelve el objeto webhook y no envia ningun mensaje.'
+        nota: 'Replace <ID> and <TOKEN> with the last two parts of the URL. It is a GET: it returns the webhook object and does not send any message.'
       }
     },
     referencias: [
-      { label: 'Discord: recurso Webhook (Get Webhook with Token)', url: 'https://docs.discord.com/developers/resources/webhook' },
+      { label: 'Discord: Webhook resource (Get Webhook with Token)', url: 'https://docs.discord.com/developers/resources/webhook' },
       { label: 'CWE-200', url: 'https://cwe.mitre.org/data/definitions/200.html' }
     ]
   },
   'bearer-token': {
     id: 'bearer-token',
-    categoria: 'Tokens de autorizacion',
+    categoria: 'Authorization tokens',
     cwe: ['CWE-522', 'CWE-798'],
     vrt: 'Sensitive Data Exposure > Token Leakage',
     prioridad: 'P3',
-    impacto: 'Un token Bearer, de acceso o una API key en una URL puede permitir actuar contra la API donde aparece mientras siga vigente; las claves en la query string tambien quedan en logs y referers.',
+    impacto: 'A Bearer token, access token or API key in a URL may allow acting against the API where it appears while it remains valid; keys in the query string also end up in logs and referers.',
     pasos: [
-      'Localizar el endpoint y el host donde aparece el token (la URL del hallazgo) y comprobar que no es un valor de ejemplo.',
-      'Decodificar el token si es un JWT (claims y expiracion) antes de enviarlo a ningun sitio.',
-      'Probar solo contra ese mismo host y con una peticion de lectura (HEAD/GET) a un endpoint inocuo, comparando la respuesta con y sin el token.',
-      'No acceder a datos de otros usuarios ni usar el token contra otros hosts.',
-      'Reportar con el token censurado y recomendar rotarlo, acortar su vida y no ponerlo en URLs.'
+      'Locate the endpoint and host where the token appears (the finding URL) and check that it is not an example value.',
+      'Decode the token if it is a JWT (claims and expiration) before sending it anywhere.',
+      'Test only against that same host and with a read request (HEAD/GET) to a harmless endpoint, comparing the response with and without the token.',
+      'Do not access data of other users or use the token against other hosts.',
+      'Report with the token redacted and recommend rotating it, shortening its lifetime and not placing it in URLs.'
     ],
     comandos: [
       {
-        titulo: 'Cabeceras del endpoint sin token (solo HEAD)',
+        titulo: 'Endpoint headers without the token (HEAD only)',
         plantilla: 'curl -s -I "https://<HOST>/<RUTA>"',
-        nota: 'Sustituir <HOST> y <RUTA> por el endpoint donde aparece el hallazgo; no se interpola la URL del hallazgo.'
+        nota: 'Replace <HOST> and <RUTA> with the endpoint where the finding appears; the finding URL is not interpolated.'
       },
       {
-        titulo: 'Cabeceras del mismo endpoint con el token (solo HEAD)',
+        titulo: 'Headers of the same endpoint with the token (HEAD only)',
         plantilla: 'curl -s -I "https://<HOST>/<RUTA>" -H "Authorization: Bearer <TOKEN>"',
-        nota: 'Si la respuesta cambia (por ejemplo 401 a 200) el token es valido. Reemplazar <TOKEN> por el valor encontrado.'
+        nota: 'If the response changes (for example 401 to 200) the token is valid. Replace <TOKEN> with the value found.'
       }
     ],
     referencias: [
@@ -388,92 +388,92 @@ var FINDING_CATALOG = {
   },
   'secret-generic': {
     id: 'secret-generic',
-    categoria: 'Secretos genericos en codigo',
+    categoria: 'Generic secrets in code',
     cwe: ['CWE-798', 'CWE-259'],
     vrt: 'Sensitive Data Exposure > Disclosure of Secrets > For Internal Asset',
     prioridad: 'P3',
-    impacto: 'Un secreto o contrasena en el codigo cliente puede ser una credencial real o un valor de ejemplo; su impacto depende de a que servicio da acceso. La prioridad es una estimacion.',
+    impacto: 'A secret or password in client code may be a real credential or an example value; its impact depends on which service it grants access to. The priority is an estimate.',
     pasos: [
-      'Abrir el contexto del hallazgo y decidir si es un valor real, un placeholder (changeme, xxx, example) o un nombre de campo sin valor.',
-      'Identificar a que servicio pertenece (API, panel, base de datos) por el codigo cercano y las URLs asociadas.',
-      'Revision manual: no probar la credencial contra el servicio sin autorizacion expresa del programa.',
-      'Si el servicio tiene una ficha especifica (token SaaS, JWT, URL con credenciales), seguir esos pasos.',
-      'Reportar con el valor censurado, el archivo y la linea, y recomendar rotarlo y moverlo al servidor.'
+      'Open the finding context and decide whether it is a real value, a placeholder (changeme, xxx, example) or a field name with no value.',
+      'Identify which service it belongs to (API, panel, database) from the nearby code and the associated URLs.',
+      'Manual review: do not test the credential against the service without explicit authorization from the program.',
+      'If the service has a specific validation sheet (SaaS token, JWT, URL with credentials), follow those steps.',
+      'Report with the value redacted, the file and the line, and recommend rotating it and moving it to the server.'
     ],
     comandos: [],
     referencias: [
       { label: 'CWE-798', url: 'https://cwe.mitre.org/data/definitions/798.html' },
-      { label: 'OWASP: gestion de secretos', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html' }
+      { label: 'OWASP: secrets management', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html' }
     ]
   },
   'file-exposure': {
     id: 'file-exposure',
-    categoria: 'Archivos y paneles expuestos',
+    categoria: 'Exposed files and panels',
     cwe: ['CWE-538', 'CWE-200'],
     vrt: 'Server Security Misconfiguration > Exposed Portal / Sensitive Data Exposure > Disclosure of Secrets',
     prioridad: 'P3',
-    impacto: 'Un archivo, repositorio, panel, especificacion o traza expuesta publicamente puede revelar credenciales, codigo fuente, rutas internas o la estructura de la API. La prioridad es una estimacion y depende de lo que contenga el recurso (un .env o .git con secretos reales es P1/P2).',
+    impacto: 'A publicly exposed file, repository, panel, specification or trace may reveal credentials, source code, internal paths or the API structure. The priority is an estimate and depends on what the resource contains (a .env or .git with real secrets is P1/P2).',
     pasos: [
-      'Abrir la URL del hallazgo en el navegador y confirmar que responde 200 y que el contenido es real (no una pagina 404 personalizada ni un redirect a login).',
-      'Comprobar con HEAD (curl -s -I) el codigo de estado y el Content-Type sin descargar el cuerpo completo.',
-      'Leer solo lo minimo para probar la exposicion; no descargar el repositorio completo ni volcar datos, y no usar credenciales encontradas contra otros servicios.',
-      'Si el recurso contiene secretos, aplicar la ficha del tipo de secreto (sin probarlos sin autorizacion).',
-      'Reportar con la URL exacta, el codigo de respuesta y una captura con los valores sensibles censurados; recomendar quitar el recurso del servidor web o restringir el acceso.'
+      'Open the finding URL in the browser and confirm that it returns 200 and that the content is real (not a custom 404 page or a redirect to login).',
+      'Check the status code and Content-Type with HEAD (curl -s -I) without downloading the full body.',
+      'Read only the minimum needed to prove the exposure; do not download the full repository or dump data, and do not use credentials found against other services.',
+      'If the resource contains secrets, apply the validation sheet for that secret type (without testing them without authorization).',
+      'Report with the exact URL, the response code and a screenshot with sensitive values redacted; recommend removing the resource from the web server or restricting access.'
     ],
     comandos: [
       {
-        titulo: 'Cabeceras del recurso (solo HEAD)',
+        titulo: 'Resource headers (HEAD only)',
         plantilla: 'curl -s -I "https://<HOST>/<RUTA>"',
-        nota: 'Sustituir <HOST> y <RUTA> por la URL del hallazgo; no se interpola el contenido del hallazgo porque proviene del sitio analizado.'
+        nota: 'Replace <HOST> and <RUTA> with the finding URL; the finding content is not interpolated because it comes from the analyzed site.'
       }
     ],
     referencias: [
-      { label: 'OWASP WSTG: archivos antiguos, de respaldo y sin referenciar', url: 'https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information' },
+      { label: 'OWASP WSTG: old, backup and unreferenced files', url: 'https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information' },
       { label: 'CWE-538', url: 'https://cwe.mitre.org/data/definitions/538.html' },
       { label: 'CWE-200', url: 'https://cwe.mitre.org/data/definitions/200.html' }
     ]
   },
   'client-logic': {
     id: 'client-logic',
-    categoria: 'Logica del lado del cliente',
+    categoria: 'Client-side logic',
     cwe: ['CWE-79', 'CWE-602'],
-    vrt: 'Cross-Site Scripting (XSS) / Broken Authentication and Session Management (segun el caso)',
+    vrt: 'Cross-Site Scripting (XSS) / Broken Authentication and Session Management (depending on the case)',
     prioridad: 'P4',
-    impacto: 'Patrones de codigo cliente (eval, innerHTML, postMessage sin origen, contaminacion de prototipos, roles o sesion decididos en el navegador) son indicios: solo son una vulnerabilidad si un dato controlable por el atacante llega al sumidero. La prioridad es una estimacion y sube si se demuestra la explotacion.',
+    impacto: 'Client code patterns (eval, innerHTML, postMessage without origin check, prototype pollution, roles or session decided in the browser) are indicators: they are only a vulnerability if attacker-controllable data reaches the sink. The priority is an estimate and goes up if exploitation is demonstrated.',
     pasos: [
-      'Abrir el archivo y la linea del hallazgo y leer el codigo alrededor: identificar la fuente del dato (URL, postMessage, storage, respuesta de API) y el sumidero.',
-      'Determinar si el dato es controlable por un atacante y si pasa por validacion o codificacion antes de llegar al sumidero.',
-      'Si hay una cadena fuente-sumidero plausible, describir una prueba de concepto en prosa (que entrada se manipula, que ocurre) y validarla solo en un entorno autorizado y con un payload inocuo (por ejemplo, alert con un identificador propio).',
-      'Para decisiones de rol o sesion en el cliente, comprobar si el servidor las vuelve a validar; la logica solo del cliente no es un control de acceso.',
-      'Reportar con archivo, linea, flujo del dato y el impacto demostrado; si no se llega a demostrar, indicarlo como hallazgo informativo.'
+      'Open the file and line of the finding and read the surrounding code: identify the data source (URL, postMessage, storage, API response) and the sink.',
+      'Determine whether the data is attacker-controllable and whether it goes through validation or encoding before reaching the sink.',
+      'If there is a plausible source-to-sink chain, describe a proof of concept in prose (which input is manipulated, what happens) and validate it only in an authorized environment with a harmless payload (for example, alert with your own identifier).',
+      'For role or session decisions on the client, check whether the server validates them again; client-only logic is not access control.',
+      'Report with file, line, data flow and the demonstrated impact; if it cannot be demonstrated, mark it as an informational finding.'
     ],
     comandos: [],
     referencias: [
-      { label: 'OWASP: prevencion de DOM-based XSS', url: 'https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html' },
-      { label: 'MDN: window.postMessage (seguridad del origen)', url: 'https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage' },
+      { label: 'OWASP: DOM-based XSS prevention', url: 'https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html' },
+      { label: 'MDN: window.postMessage (origin security)', url: 'https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage' },
       { label: 'CWE-79', url: 'https://cwe.mitre.org/data/definitions/79.html' },
       { label: 'CWE-602', url: 'https://cwe.mitre.org/data/definitions/602.html' }
     ]
   },
   'posture': {
     id: 'posture',
-    categoria: 'Postura de cabeceras y divulgacion de version',
+    categoria: 'Header posture and version disclosure',
     cwe: ['CWE-693', 'CWE-200'],
     vrt: 'Server Security Misconfiguration > Missing Secure Headers',
     prioridad: 'P5',
-    impacto: 'Cabeceras de seguridad ausentes o versiones reveladas debilitan las defensas en profundidad y facilitan el reconocimiento, pero por si solas rara vez son un hallazgo aceptado por los programas. La prioridad es una estimacion (P5 es habitual como informativo).',
+    impacto: 'Missing security headers or disclosed versions weaken defense in depth and make reconnaissance easier, but on their own they are rarely a finding accepted by programs. The priority is an estimate (P5 is typical as informational).',
     pasos: [
-      'Confirmar la cabecera con una peticion HEAD o con las herramientas de desarrollo del navegador (pestana Network) en la pagina afectada.',
-      'Comprobar si la proteccion existe por otra via (por ejemplo, frame-ancestors en CSP sustituye a X-Frame-Options).',
-      'Evaluar si la ausencia habilita un ataque concreto (clickjacking sobre una accion sensible, XSS sin mitigacion); sin eso, tratarlo como informativo.',
-      'Para divulgacion de version, buscar si esa version tiene CVE conocidos aplicables y alcanzables; no ejecutar exploits.',
-      'Reportar solo si el programa acepta este tipo de hallazgo; recomendar la cabecera o el valor concreto.'
+      'Confirm the header with a HEAD request or with the browser developer tools (Network tab) on the affected page.',
+      'Check whether the protection exists by other means (for example, frame-ancestors in CSP replaces X-Frame-Options).',
+      'Assess whether the absence enables a concrete attack (clickjacking on a sensitive action, unmitigated XSS); without that, treat it as informational.',
+      'For version disclosure, check whether that version has known CVEs that apply and are reachable; do not run exploits.',
+      'Report only if the program accepts this type of finding; recommend the specific header or value.'
     ],
     comandos: [
       {
-        titulo: 'Cabeceras de respuesta (solo HEAD)',
+        titulo: 'Response headers (HEAD only)',
         plantilla: 'curl -s -I "https://<HOST>/"',
-        nota: 'Sustituir <HOST> por el host analizado y revisar las cabeceras de seguridad y Server/X-Powered-By.'
+        nota: 'Replace <HOST> with the analyzed host and review the security headers and Server/X-Powered-By.'
       }
     ],
     referencias: [
@@ -484,35 +484,35 @@ var FINDING_CATALOG = {
   },
   'recon': {
     id: 'recon',
-    categoria: 'Reconocimiento',
+    categoria: 'Reconnaissance',
     cwe: ['CWE-200'],
     vrt: 'Sensitive Data Exposure > Disclosure of Secrets > For Internal Asset',
     prioridad: 'P5',
-    impacto: 'URLs, endpoints, hosts internos, correos e identificadores publicos amplian la superficie de ataque conocida; por si solos suelen ser informativos. La prioridad y el CWE son estimaciones.',
+    impacto: 'URLs, endpoints, internal hosts, emails and public identifiers expand the known attack surface; on their own they are usually informational. The priority and the CWE are estimates.',
     pasos: [
-      'Anotar el dato (endpoint, host, correo, IP o identificador) y el archivo donde aparece.',
-      'Decidir si es realmente interno o sensible: muchos identificadores de cliente, DSN o claves publicables estan pensados para ser publicos.',
-      'Usarlo como punto de partida para pruebas dentro del alcance (autenticacion, autorizacion, exposicion de datos) y no probar hosts fuera del alcance del programa.',
-      'Reportar solo si se encadena con un impacto concreto; en otro caso, conservarlo como nota de reconocimiento.'
+      'Record the data point (endpoint, host, email, IP or identifier) and the file where it appears.',
+      'Decide whether it is really internal or sensitive: many client identifiers, DSNs or publishable keys are meant to be public.',
+      'Use it as a starting point for in-scope testing (authentication, authorization, data exposure) and do not test hosts outside the program scope.',
+      'Report only if it chains into a concrete impact; otherwise, keep it as a reconnaissance note.'
     ],
     comandos: [],
     referencias: [
-      { label: 'OWASP WSTG: recopilacion de informacion', url: 'https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/01-Information_Gathering/README' },
+      { label: 'OWASP WSTG: information gathering', url: 'https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/01-Information_Gathering/README' },
       { label: 'CWE-200', url: 'https://cwe.mitre.org/data/definitions/200.html' }
     ]
   },
   'pii': {
     id: 'pii',
-    categoria: 'Datos personales expuestos',
+    categoria: 'Exposed personal data',
     cwe: ['CWE-359', 'CWE-200'],
     vrt: 'Sensitive Data Exposure > Disclosure of Secrets > PII Leakage',
     prioridad: 'P2',
-    impacto: 'Un identificador personal real (por ejemplo, un SSN) en el codigo cliente es una fuga de datos personales con implicaciones legales. Muchos hallazgos son datos de prueba con formato valido; la prioridad es una estimacion.',
+    impacto: 'A real personal identifier (for example, an SSN) in client code is a personal data leak with legal implications. Many findings are test data with a valid format; the priority is an estimate.',
     pasos: [
-      'Revisar el contexto: confirmar si es un dato real o de prueba (rangos invalidos como 000, 666 o 9xx, documentacion, fixtures).',
-      'No buscar, verificar ni usar el dato contra ningun servicio; no almacenarlo mas alla de lo necesario para el reporte.',
-      'Reportar con el dato censurado (solo los ultimos digitos), el archivo y la linea.',
-      'Recomendar eliminarlo del recurso publico y evaluar la notificacion que corresponda.'
+      'Review the context: confirm whether it is real or test data (invalid ranges such as 000, 666 or 9xx, documentation, fixtures).',
+      'Do not look up, verify or use the data against any service; do not store it beyond what is needed for the report.',
+      'Report with the data redacted (only the last digits), the file and the line.',
+      'Recommend removing it from the public resource and assess whatever notification applies.'
     ],
     comandos: [],
     referencias: [
@@ -521,102 +521,102 @@ var FINDING_CATALOG = {
   },
   'xss-candidate': {
     id: 'xss-candidate',
-    categoria: 'Pista de XSS (generada por IA)',
+    categoria: 'XSS hint (AI-generated)',
     cwe: ['CWE-79'],
     vrt: 'Cross-Site Scripting (XSS)',
     prioridad: 'P3',
-    impacto: 'Pista de XSS basada en DOM propuesta por la IA: una fuente controlable por el usuario podria llegar a un sumidero que interpreta HTML o JavaScript. Es una hipotesis sin confirmar; la prioridad P3 es una estimacion y depende del contexto real.',
+    impacto: 'DOM-based XSS hint proposed by the AI: a user-controllable source could reach a sink that interprets HTML or JavaScript. It is an unconfirmed hypothesis; the P3 priority is an estimate and depends on the real context.',
     pasos: [
-      'Esto es una pista de la IA, no una vulnerabilidad confirmada: validarla manualmente antes de reportar.',
-      'Probar solo en sistemas propios o dentro del alcance autorizado del programa.',
-      'Abrir la pagina del hallazgo en el navegador con la consola de desarrollador abierta.',
-      'Usar como valor la marca <MARCA> (una cadena unica inofensiva) en el parametro o la fuente indicada y comprobar en el DOM (pestana Elements) si se refleja y en que contexto.',
-      'Si la marca llega a un sumidero, probar una unica carga inocua que solo escriba <MARCA> en la consola; no usar cargas que envien datos, hagan peticiones de red o lean cookies.',
-      'Registrar la evidencia (captura del DOM o de la consola) y comparar con el comportamiento esperado si estuviera corregido.'
+      'This is an AI hint, not a confirmed vulnerability: validate it manually before reporting.',
+      'Test only on your own systems or within the authorized scope of the program.',
+      'Open the finding page in the browser with the developer console open.',
+      'Use the marker <MARCA> (a unique harmless string) as the value in the indicated parameter or source and check in the DOM (Elements tab) whether it is reflected and in which context.',
+      'If the marker reaches a sink, test a single harmless payload that only writes <MARCA> to the console; do not use payloads that send data, make network requests or read cookies.',
+      'Record the evidence (screenshot of the DOM or the console) and compare it with the expected behavior if it were fixed.'
     ],
     porSumidero: {
       'innerHTML': { pasos: [
-        'Pista: la fuente llega a innerHTML. Probar solo en sistemas propios o dentro del alcance autorizado.',
-        'Enviar como valor la carga inocua: <img src="data:," onerror="console.log(\'<MARCA>\')"> (URL-codificada si va en la URL).',
-        'Abrir la consola: si aparece <MARCA>, el HTML se interpreto; si solo se ve como texto en el DOM, el valor se escapa.',
-        'Documentar el DOM resultante (Elements) y la salida de la consola.'
+        'Hint: the source reaches innerHTML. Test only on your own systems or within the authorized scope.',
+        'Send the harmless payload as the value: <img src="data:," onerror="console.log(\'<MARCA>\')"> (URL-encoded if it goes in the URL).',
+        'Open the console: if <MARCA> appears, the HTML was interpreted; if it only shows as text in the DOM, the value is escaped.',
+        'Document the resulting DOM (Elements) and the console output.'
       ] },
       'outerHTML': { pasos: [
-        'Pista: la fuente llega a outerHTML. Probar solo en sistemas propios o dentro del alcance autorizado.',
-        'Enviar como valor la carga inocua: <img src="data:," onerror="console.log(\'<MARCA>\')">.',
-        'Comprobar en la consola si aparece <MARCA> y revisar en Elements el nodo reemplazado.',
-        'Documentar el DOM resultante y la salida de la consola.'
+        'Hint: the source reaches outerHTML. Test only on your own systems or within the authorized scope.',
+        'Send the harmless payload as the value: <img src="data:," onerror="console.log(\'<MARCA>\')">.',
+        'Check in the console whether <MARCA> appears and inspect the replaced node in Elements.',
+        'Document the resulting DOM and the console output.'
       ] },
       'document.write': { pasos: [
-        'Pista: la fuente llega a document.write. Probar solo en sistemas propios o dentro del alcance autorizado.',
-        'Enviar como valor la carga inocua: <script>console.log("<MARCA>")</script>.',
-        'Recargar la pagina con el valor y comprobar en la consola si aparece <MARCA>.',
-        'Documentar el DOM resultante y la salida de la consola.'
+        'Hint: the source reaches document.write. Test only on your own systems or within the authorized scope.',
+        'Send the harmless payload as the value: <script>console.log("<MARCA>")</script>.',
+        'Reload the page with the value and check in the console whether <MARCA> appears.',
+        'Document the resulting DOM and the console output.'
       ] },
       'insertAdjacentHTML': { pasos: [
-        'Pista: la fuente llega a insertAdjacentHTML. Probar solo en sistemas propios o dentro del alcance autorizado.',
-        'Enviar como valor la carga inocua: <img src="data:," onerror="console.log(\'<MARCA>\')">.',
-        'Comprobar en la consola si aparece <MARCA> y revisar en Elements el nodo insertado.',
-        'Documentar el DOM resultante y la salida de la consola.'
+        'Hint: the source reaches insertAdjacentHTML. Test only on your own systems or within the authorized scope.',
+        'Send the harmless payload as the value: <img src="data:," onerror="console.log(\'<MARCA>\')">.',
+        'Check in the console whether <MARCA> appears and inspect the inserted node in Elements.',
+        'Document the resulting DOM and the console output.'
       ] },
       'jquery-html': { pasos: [
-        'Pista: la fuente llega a un metodo html()/append() de jQuery. Probar solo en sistemas propios o dentro del alcance autorizado.',
-        'Enviar como valor la carga inocua: <img src="data:," onerror="console.log(\'<MARCA>\')">.',
-        'Comprobar en la consola si aparece <MARCA>; jQuery puede ejecutar scripts insertados, pero la carga con onerror basta para validar.',
-        'Documentar el DOM resultante y la salida de la consola.'
+        'Hint: the source reaches a jQuery html()/append() method. Test only on your own systems or within the authorized scope.',
+        'Send the harmless payload as the value: <img src="data:," onerror="console.log(\'<MARCA>\')">.',
+        'Check in the console whether <MARCA> appears; jQuery may execute inserted scripts, but the onerror payload is enough to validate.',
+        'Document the resulting DOM and the console output.'
       ] },
       'eval/Function': { pasos: [
-        'Pista: la fuente llega a eval o new Function. Probar solo en sistemas propios o dentro del alcance autorizado.',
-        'Enviar como valor la carga inocua: console.log("<MARCA>") (ajustar el cierre de comillas o parentesis al contexto observado en el codigo).',
-        'Comprobar en la consola si aparece <MARCA>; si hay error de sintaxis, el valor llega al sumidero pero el contexto exige otro cierre.',
-        'Documentar el codigo que recibe el valor y la salida de la consola.'
+        'Hint: the source reaches eval or new Function. Test only on your own systems or within the authorized scope.',
+        'Send the harmless payload as the value: console.log("<MARCA>") (adjust the closing quotes or parentheses to the context observed in the code).',
+        'Check in the console whether <MARCA> appears; if there is a syntax error, the value reaches the sink but the context requires a different closing sequence.',
+        'Document the code that receives the value and the console output.'
       ] },
       'setTimeout-string': { pasos: [
-        'Pista: la fuente llega a setTimeout/setInterval como cadena. Probar solo en sistemas propios o dentro del alcance autorizado.',
-        'Enviar como valor la carga inocua: console.log("<MARCA>") (ajustar al contexto observado en el codigo).',
-        'Esperar el tiempo del temporizador y comprobar en la consola si aparece <MARCA>.',
-        'Documentar el codigo que recibe el valor y la salida de la consola.'
+        'Hint: the source reaches setTimeout/setInterval as a string. Test only on your own systems or within the authorized scope.',
+        'Send the harmless payload as the value: console.log("<MARCA>") (adjust it to the context observed in the code).',
+        'Wait for the timer delay and check in the console whether <MARCA> appears.',
+        'Document the code that receives the value and the console output.'
       ] },
       'dangerouslySetInnerHTML': { pasos: [
-        'Pista: la fuente llega a dangerouslySetInnerHTML (React). Probar solo en sistemas propios o dentro del alcance autorizado.',
-        'Enviar como valor la carga inocua: <img src="data:," onerror="console.log(\'<MARCA>\')">.',
-        'Comprobar en la consola si aparece <MARCA> y revisar en Elements el nodo renderizado.',
-        'Documentar el DOM resultante y la salida de la consola.'
+        'Hint: the source reaches dangerouslySetInnerHTML (React). Test only on your own systems or within the authorized scope.',
+        'Send the harmless payload as the value: <img src="data:," onerror="console.log(\'<MARCA>\')">.',
+        'Check in the console whether <MARCA> appears and inspect the rendered node in Elements.',
+        'Document the resulting DOM and the console output.'
       ] },
       'href/src-javascript': { pasos: [
-        'Pista: la fuente llega a un atributo href o src. Probar solo en sistemas propios o dentro del alcance autorizado.',
-        'Enviar como valor la carga inocua: javascript:console.log("<MARCA>").',
-        'Inspeccionar en Elements si el atributo conserva el esquema javascript: y hacer clic en el enlace; comprobar si aparece <MARCA> en la consola.',
-        'Documentar el atributo resultante y la salida de la consola.'
+        'Hint: the source reaches an href or src attribute. Test only on your own systems or within the authorized scope.',
+        'Send the harmless payload as the value: javascript:console.log("<MARCA>").',
+        'Inspect in Elements whether the attribute keeps the javascript: scheme and click the link; check whether <MARCA> appears in the console.',
+        'Document the resulting attribute and the console output.'
       ] },
       'srcdoc': { pasos: [
-        'Pista: la fuente llega al atributo srcdoc de un iframe. Probar solo en sistemas propios o dentro del alcance autorizado.',
-        'Enviar como valor la carga inocua: <img src="data:," onerror="console.log(\'<MARCA>\')">.',
-        'Comprobar en la consola (contexto del iframe) si aparece <MARCA> y revisar el iframe en Elements.',
-        'Documentar el DOM resultante y la salida de la consola.'
+        'Hint: the source reaches the srcdoc attribute of an iframe. Test only on your own systems or within the authorized scope.',
+        'Send the harmless payload as the value: <img src="data:," onerror="console.log(\'<MARCA>\')">.',
+        'Check in the console (iframe context) whether <MARCA> appears and inspect the iframe in Elements.',
+        'Document the resulting DOM and the console output.'
       ] },
       'otra': { pasos: [
-        'Pista: el sumidero no esta catalogado. Probar solo en sistemas propios o dentro del alcance autorizado.',
-        'Localizar en el codigo como llega la fuente al sumidero y que contexto tiene (HTML, atributo, JavaScript).',
-        'Enviar como valor la marca <MARCA> y comprobar en Elements donde aparece; luego usar una carga inocua adecuada al contexto que solo escriba <MARCA> en la consola.',
-        'Documentar el DOM resultante y la salida de la consola.'
+        'Hint: the sink is not cataloged. Test only on your own systems or within the authorized scope.',
+        'Locate in the code how the source reaches the sink and what context it has (HTML, attribute, JavaScript).',
+        'Send the marker <MARCA> as the value and check in Elements where it appears; then use a harmless payload suited to the context that only writes <MARCA> to the console.',
+        'Document the resulting DOM and the console output.'
       ] }
     },
     comandos: [
       {
-        titulo: 'Ver si la marca se refleja en la respuesta del servidor (solo lectura)',
+        titulo: 'Check whether the marker is reflected in the server response (read-only)',
         plantilla: 'curl -s "https://<HOST>/<RUTA>?{{PARAM}}=<MARCA>"',
-        nota: 'Sustituir <HOST>, <RUTA> y <MARCA> a mano. Solo detecta reflejo del lado servidor; los sumideros del DOM se validan en el navegador.'
+        nota: 'Replace <HOST>, <RUTA> and <MARCA> by hand. It only detects server-side reflection; DOM sinks are validated in the browser.'
       }
     ],
     evidencia: [
-      'URL exacta probada (completa, con parametros o fragmento).',
-      'Parametro o fuente y el valor exacto usado.',
-      'Navegador y version.',
-      'Pasos numerados para reproducir.',
-      'Resultado observado: captura del DOM (Elements) o de la consola.',
-      'Resultado esperado si estuviera corregido (el valor se muestra como texto y no se interpreta).',
-      'Fecha de la prueba y cuenta de prueba usada (si aplica).'
+      'Exact URL tested (complete, with parameters or fragment).',
+      'Parameter or source and the exact value used.',
+      'Browser and version.',
+      'Numbered steps to reproduce.',
+      'Observed result: screenshot of the DOM (Elements) or the console.',
+      'Expected result if it were fixed (the value is shown as text and is not interpreted).',
+      'Test date and test account used (if applicable).'
     ],
     referencias: [
       { label: 'OWASP: DOM based XSS Prevention Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html' },
@@ -626,34 +626,34 @@ var FINDING_CATALOG = {
   },
   'idor-candidate': {
     id: 'idor-candidate',
-    categoria: 'Pista de IDOR (generada por IA)',
+    categoria: 'IDOR hint (AI-generated)',
     cwe: ['CWE-639', 'CWE-284'],
     vrt: 'Broken Access Control (BAC) > Insecure Direct Object References (IDOR)',
     prioridad: 'P3',
-    impacto: 'Pista de IDOR propuesta por la IA: un endpoint con identificador de objeto podria no verificar que el objeto pertenece al usuario. Es una hipotesis sin confirmar; la prioridad P3 es una estimacion y depende de los datos expuestos.',
+    impacto: 'IDOR hint proposed by the AI: an endpoint with an object identifier might not verify that the object belongs to the user. It is an unconfirmed hypothesis; the P3 priority is an estimate and depends on the data exposed.',
     pasos: [
-      'Esto es una pista de la IA, no una vulnerabilidad confirmada: validarla manualmente antes de reportar.',
-      'Probar solo con dos cuentas propias (A y B) o autorizadas, dentro del alcance del programa; nunca con datos de terceros.',
-      'Con la cuenta A, crear o identificar un objeto propio y anotar su identificador.',
-      'Con la cuenta B, crear o identificar un objeto propio y anotar su identificador.',
-      'Pedir el objeto de B usando el token de A (<TOKEN_A>) con el comando de solo lectura (GET) y comparar con la respuesta que recibe B, el propietario.',
-      'Si A recibe los datos de B (mismo contenido, no un 403/404), documentar la diferencia entre ambas respuestas y detenerse: no recorrer identificadores ni descargar datos masivamente.'
+      'This is an AI hint, not a confirmed vulnerability: validate it manually before reporting.',
+      'Test only with two accounts of your own (A and B) or authorized ones, within the program scope; never with third-party data.',
+      'With account A, create or identify an object of your own and record its identifier.',
+      'With account B, create or identify an object of your own and record its identifier.',
+      'Request the object of B using the token of A (<TOKEN_A>) with the read-only command (GET) and compare it with the response that B, the owner, receives.',
+      'If A receives the data of B (same content, not a 403/404), document the difference between both responses and stop: do not iterate over identifiers or download data in bulk.'
     ],
     comandos: [
       {
-        titulo: 'Pedir un objeto de la cuenta B con el token de la cuenta A (solo lectura)',
+        titulo: 'Request an object of account B with the token of account A (read-only)',
         plantilla: 'curl -s -H "Authorization: Bearer <TOKEN_A>" "https://<HOST>/<RUTA>"',
-        nota: 'Sustituir <HOST>, <RUTA> (con el identificador del objeto de B) y <TOKEN_A> a mano. Solo GET; no probar metodos que modifiquen datos.'
+        nota: 'Replace <HOST>, <RUTA> (with the identifier of the object of B) and <TOKEN_A> by hand. GET only; do not test methods that modify data.'
       }
     ],
     evidencia: [
-      'URL exacta probada (host, ruta e identificador del objeto).',
-      'Parametro o identificador y el valor usado (el de B pedido desde A).',
-      'Navegador o cliente y version (por ejemplo, version de curl).',
-      'Pasos numerados para reproducir con las dos cuentas.',
-      'Resultado observado: respuesta de A frente a respuesta de B (codigo HTTP y cuerpo, sin datos personales reales).',
-      'Resultado esperado si estuviera corregido (403 o 404 para A sobre el objeto de B).',
-      'Fecha de la prueba y cuentas de prueba usadas (A y B).'
+      'Exact URL tested (host, path and object identifier).',
+      'Parameter or identifier and the value used (the one of B requested from A).',
+      'Browser or client and version (for example, curl version).',
+      'Numbered steps to reproduce with both accounts.',
+      'Observed result: response for A versus response for B (HTTP code and body, without real personal data).',
+      'Expected result if it were fixed (403 or 404 for A on the object of B).',
+      'Test date and test accounts used (A and B).'
     ],
     referencias: [
       { label: 'OWASP: IDOR Prevention Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html' },
@@ -663,14 +663,14 @@ var FINDING_CATALOG = {
   },
   'generico': {
     id: 'generico',
-    categoria: 'Hallazgo general',
+    categoria: 'General finding',
     cwe: [],
     vrt: 'Other',
     prioridad: 'P4',
-    impacto: 'Revisar manualmente el contexto del hallazgo para determinar su impacto.',
+    impacto: 'Manually review the finding context to determine its impact.',
     pasos: [
-      'Abrir la URL del hallazgo y revisar el contexto.',
-      'Determinar si el dato es sensible y alcanzable sin autenticacion.'
+      'Open the finding URL and review the context.',
+      'Determine whether the data is sensitive and reachable without authentication.'
     ],
     comandos: [],
     referencias: [
@@ -705,7 +705,7 @@ var PATTERN_TO_FAMILY = {
   'Database URI': 'database-uri',
   'Database URI (HTML)': 'database-uri',
   'URL with Credentials': 'url-credentials',
-  'URL con Credenciales (HTML)': 'url-credentials',
+  'URL with Credentials (HTML)': 'url-credentials',
   'JWT Token': 'jwt',
   'JWT Token (HTML)': 'jwt',
   // Tokens SaaS (los que no tienen entrada en porPatron quedan solo con pasos)
@@ -719,10 +719,10 @@ var PATTERN_TO_FAMILY = {
   'Okta API Token': 'saas-token', 'New Relic License Key': 'saas-token', 'Anthropic API Key': 'saas-token',
   'OpenAI Project Key': 'saas-token', 'HuggingFace Token': 'saas-token', 'Airtable API Key': 'saas-token',
   'Slack Token': 'saas-token',
-  'Superficie de API expuesta': 'recon',
+  'Exposed API surface': 'recon',
   'Slack Webhook': 'webhook', 'Discord Webhook': 'webhook', 'Generic Webhook URL': 'webhook',
   'Bearer Token': 'bearer-token', 'Access Token': 'bearer-token', 'Authorization Header Value': 'bearer-token',
-  'API Key in URL Query String': 'bearer-token', 'Bearer Token en Atributo': 'bearer-token',
+  'API Key in URL Query String': 'bearer-token', 'Bearer Token in Attribute': 'bearer-token',
   'Generic API Key': 'secret-generic', 'Client Secret': 'secret-generic', 'Secret Key': 'secret-generic',
   'Password in JS': 'secret-generic', 'Hardcoded Secret Keyword': 'secret-generic',
   'Hardcoded Users Map': 'secret-generic', 'Test/Dev Credentials': 'secret-generic',
@@ -742,9 +742,9 @@ var PATTERN_TO_FAMILY = {
   'Supabase Service Key': 'secret-generic',
   'Cloudinary URL': 'secret-generic',
   'Hardcoded TODO with Creds': 'secret-generic',
-  'Comentario HTML con Credencial': 'secret-generic',
-  'Atributo data- con Token/Key': 'secret-generic',
-  'Input Oculto - Token/Key': 'secret-generic',
+  'HTML Comment with Credential': 'secret-generic',
+  'data- Attribute with Token/Key': 'secret-generic',
+  'Hidden Input - Token/Key': 'secret-generic',
   'High Entropy String': 'secret-generic',
   // pii
   'US Social Security Number': 'pii',
@@ -800,7 +800,7 @@ var PATTERN_TO_FAMILY = {
   'Config Global window.__': 'client-logic',
   'Next.js Data Script': 'client-logic',
   'Next.js Public Env Var': 'client-logic',
-  'Campo de Contrasena': 'client-logic',
+  'Password Field': 'client-logic',
   'Meta CSRF Token': 'client-logic',
   'fetch() call': 'client-logic',
   'XMLHttpRequest': 'client-logic',
@@ -826,13 +826,13 @@ var PATTERN_TO_FAMILY = {
   'GraphQL Endpoint': 'recon',
   'WebSocket Endpoint': 'recon',
   'Base64 Data URI': 'recon',
-  'URL de Base de API': 'recon',
-  'URL de Servicio Descubierta': 'recon',
+  'API Base URL': 'recon',
+  'Discovered Service URL': 'recon',
   'OAuth Client ID': 'recon',
   'JSON Web Key (JWK)': 'recon',
   'LDAP Server': 'recon',
-  'Action de Formulario': 'recon',
-  'data-src/url con Endpoint': 'recon',
+  'Form Action': 'recon',
+  'data-src/url with Endpoint': 'recon',
   'YouTube Video': 'recon',
   'Maps Embed URL': 'recon',
   'Google Form URL': 'recon',

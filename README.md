@@ -6,7 +6,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT" height="36"></a>
 </p>
 
-JS Recon Scanner is a browser extension for passive security reconnaissance of the JavaScript a web page loads. It collects the page's scripts, runs local regex detection over them (128 script patterns plus separate HTML and JSON/XML pattern sets), finds API endpoints and reconstructs their URLs, and exports the findings as HTML, CSV or JSON reports. Optional AI analysis with a provider you choose can review scripts, give per-finding verdicts and remove false positives. It ships as unpacked source for Chrome (Manifest V3) and Firefox (Manifest V2). It is not published in any extension store. The interface is available in Spanish (repo root) and English (`en/`); prebuilt zips for both are attached to each release. In this release, AI-generated analysis and the exported reports remain in Spanish in the English package.
+JS Recon Scanner is a browser extension for passive security reconnaissance of the JavaScript a web page loads. It collects the page's scripts, runs local regex detection over them (128 script patterns plus separate HTML and JSON/XML pattern sets), finds API endpoints and reconstructs their URLs, and exports the findings as HTML, CSV or JSON reports. Optional AI analysis with a provider you choose can review scripts, give per-finding verdicts and remove false positives. It ships as unpacked source for Chrome (Manifest V3) and Firefox (Manifest V2). It is not published in any extension store. The interface is available in Spanish (repo root) and English (`en/`); prebuilt zips for both are attached to each release. The English package also translates the AI prompts (answers in English), the finding cards and the exported reports.
 
 ## Disclaimer
 
@@ -85,8 +85,8 @@ Each [release](https://github.com/nickonh/js-recon-scanner/releases) attaches tw
 | `js-recon-scanner-en.zip` | English | `chrome/` + `firefox/` |
 
 Unzip and load the folder for your browser with the steps above. The English package translates the
-extension interface: popup, options, debug panel, notifications and status messages. AI-generated
-analysis text and the exported HTML/CSV/JSON reports remain in Spanish in this release.
+extension interface (popup, options, debug panel, notifications and status messages), the AI prompts
+(answers come back in English), the finding cards and the exported HTML/CSV/JSON reports.
 
 ## AI setup
 

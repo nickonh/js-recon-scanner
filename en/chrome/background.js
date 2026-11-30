@@ -356,7 +356,7 @@ async function analyzeWithAI(apiKey, providerKey, customEndpoint, customModel, s
 
   var snippet = scriptContent;
 
-  var systemPrompt = systemPromptOverride || 'You are a security-focused code analysis assistant. Analyze the provided JavaScript code for: exposed API keys, tokens, secrets, credentials, hardcoded URLs, AWS/cloud identifiers, and environment variables with sensitive data. Respond ONLY with raw JSON: {"findings":[{"patternName":"...","match":"...","context":"...","severity":"critical|high|medium|low|info"}],"summary":"..."}';
+  var systemPrompt = systemPromptOverride || 'You are a security-focused code analysis assistant. Analyze the provided JavaScript code for: exposed API keys, tokens, secrets, credentials, hardcoded URLs, AWS/cloud identifiers, and environment variables with sensitive data. Respond ONLY with raw JSON in English: {"findings":[{"patternName":"...","match":"...","context":"...","severity":"critical|high|medium|low|info"}],"summary":"..."}';
   var contentLabel = systemPromptOverride ? 'HTML' : 'JavaScript';
   var userPrompt = 'Analyze this ' + contentLabel + ' from ' + scriptUrl + ':\n```\n' + snippet + '\n```\nRespond with JSON only.';
 
@@ -778,18 +778,18 @@ async function getAIVerdicts(findings, url, apiKey, aiProvider, aiEndpoint, aiMo
   }).join('\n');
 
   var prompt = 'URL: ' + url + '\n\n' + list +
-    '\n\nPara cada hallazgo, responde con un objeto en el array verdicts:\n' +
-    '- n: el número del hallazgo al que corresponde este veredicto (el número exacto que precede a cada hallazgo en la lista de arriba). Obligatorio.\n' +
-    '- description: 1-2 oraciones. Si identificas SQLi, XSS, IDOR, SSRF, RCE, path traversal, open redirect u otra clase conocida, nómbrala al inicio.\n' +
-    '- attackVector: 1-2 oraciones sobre cómo la explotaría un atacante.\n' +
-    '- isFalsePositive: true SOLO si el hallazgo es claramente un falso positivo (comentario TODO/FIXME, constante de enum, texto de UI, ejemplo de documentacion, o match sobre identificador minificado sin valor real). Por defecto false.\n' +
-    '- falsePositiveReason: si isFalsePositive es true, una frase breve explicando por que; vacio en caso contrario.\n' +
-    '- references: máximo 2 objetos {"label":"...","url":"..."} (CWE/OWASP/NVD exactos). Omitir si no conoces la URL exacta.\n\n' +
+    '\n\nFor each finding, respond with an object in the verdicts array:\n' +
+    '- n: the number of the finding this verdict belongs to (the exact number preceding each finding in the list above). Required.\n' +
+    '- description: 1-2 sentences. If you identify SQLi, XSS, IDOR, SSRF, RCE, path traversal, open redirect or another known class, name it first.\n' +
+    '- attackVector: 1-2 sentences on how an attacker would exploit it.\n' +
+    '- isFalsePositive: true ONLY if the finding is clearly a false positive (TODO/FIXME comment, enum constant, UI text, documentation example, or match on a minified identifier with no real value). Default false.\n' +
+    '- falsePositiveReason: if isFalsePositive is true, a short sentence explaining why; empty otherwise.\n' +
+    '- references: at most 2 objects {"label":"...","url":"..."} (exact CWE/OWASP/NVD). Omit if you do not know the exact URL.\n\n' +
     'JSON: {"verdicts":[{"n":1,"description":"...","attackVector":"...","isFalsePositive":false,"falsePositiveReason":"","references":[{"label":"CWE-79","url":"https://cwe.mitre.org/data/definitions/79.html"}]},...]}';
 
   var body = isAnthropicFmt
-    ? { model: effectiveModel, max_tokens: 8192, system: 'Analista de seguridad. Analiza vulnerabilidades, nombra clases conocidas, responde SOLO con JSON crudo.', messages: [{ role: 'user', content: prompt }] }
-    : { model: effectiveModel, messages: [{ role: 'system', content: 'Analista de seguridad. Analiza vulnerabilidades, nombra clases conocidas, responde SOLO con JSON crudo.' }, { role: 'user', content: prompt }], temperature: 0.1, max_tokens: 8192, stream: false };
+    ? { model: effectiveModel, max_tokens: 8192, system: 'Security analyst. Analyze vulnerabilities, name known classes. Respond ONLY with raw JSON in English.', messages: [{ role: 'user', content: prompt }] }
+    : { model: effectiveModel, messages: [{ role: 'system', content: 'Security analyst. Analyze vulnerabilities, name known classes. Respond ONLY with raw JSON in English.' }, { role: 'user', content: prompt }], temperature: 0.1, max_tokens: 8192, stream: false };
 
   try {
     var response = await fetchWithTimeout(effectiveEndpoint, {
@@ -1352,11 +1352,11 @@ async function _callCleanBatchWithKey(batch, settings, config, apiKey, abortSign
     return (i + 1) + '.[' + String(f.severity || 'info').toUpperCase() + '] ' + _cleanOneLine(f.patternName, 80) +
       ' | ' + _cleanOneLine(file, 60) + ' | ' + _cleanOneLine(f.match, 100) + ' | ' + _cleanOneLine(f.context, 160);
   }).join('\n');
-  var userPrompt = 'Hallazgos (formato: n.[SEV] patron | archivo | match | contexto):\n' + lines + '\n\n' +
-    'Para cada hallazgo decide si es un falso positivo. fp: true SOLO si es claramente un falso positivo (comentario TODO/FIXME, constante de enum, texto de UI, ejemplo de documentacion, o match sobre identificador minificado sin valor real). Por defecto false.\n' +
-    'n es el numero exacto que precede a cada hallazgo en la lista de arriba. reason: frase breve si fp es true; vacio en caso contrario.\n' +
+  var userPrompt = 'Findings (format: n.[SEV] pattern | file | match | context):\n' + lines + '\n\n' +
+    'For each finding decide whether it is a false positive. fp: true ONLY if it is clearly a false positive (TODO/FIXME comment, enum constant, UI text, documentation example, or match on a minified identifier with no real value). Default false.\n' +
+    'n is the exact number preceding each finding in the list above. reason: short sentence if fp is true; empty otherwise.\n' +
     'JSON: {"verdicts":[{"n":1,"fp":true,"reason":"..."}]}';
-  var systemPrompt = 'Analista de seguridad. Clasificas hallazgos como falso positivo o verdadero positivo. Responde SOLO con JSON crudo sin markdown.';
+  var systemPrompt = 'Security analyst. You classify findings as false positive or true positive. Respond ONLY with raw JSON in English, without markdown.';
   var provider = settings.aiProvider;
   try {
     var reqId = (typeof _aiReqId === 'function') ? _aiReqId() : '';
@@ -1582,8 +1582,8 @@ async function _cleanFindingsWithAIRun(settings) {
 // Si text supera DEEP_IA_CONTEXT_MAX_CHARS se descartan primero las lineas ajenas y luego
 // las propias por severidad ascendente (info primero); index se renumera con las que quedan.
 function buildDeepIaContext(allFindings, scriptUrl) {
-  var OWN_HEAD = 'Hallazgos de este archivo (usa su numero n en complements):';
-  var OTHER_HEAD = 'Contexto del resto del escaneo (otros archivos):';
+  var OWN_HEAD = 'Findings in this file (use their number n in complements):';
+  var OTHER_HEAD = 'Context from the rest of the scan (other files):';
   var OTHER_RE = /URL|Endpoint|Path|API Base|Service|RECON/i;
   var SEV_RANK = { info: 0, low: 1, medium: 2, high: 3, critical: 4 };
   var list = Array.isArray(allFindings) ? allFindings : [];
@@ -1625,7 +1625,7 @@ function buildDeepIaContext(allFindings, scriptUrl) {
   function render() {
     kept = own.filter(function(g, k) { return !dropped[k]; });
     var ownLines = kept.map(function(g, k) { return ownLine(g, k + 1); });
-    var t = OWN_HEAD + '\n' + (ownLines.length ? ownLines.join('\n') : '(ninguno)');
+    var t = OWN_HEAD + '\n' + (ownLines.length ? ownLines.join('\n') : '(none)');
     if (otherLines.length) t += '\n\n' + OTHER_HEAD + '\n' + otherLines.join('\n');
     return t;
   }
@@ -1694,23 +1694,23 @@ async function _callDeepChunkWithKey(scriptUrl, snippet, contextFindings, settin
   var _leadFu = (typeof LEAD_FUENTES !== 'undefined' ? LEAD_FUENTES : []).join('|');
   var _leadSu = (typeof LEAD_SUMIDEROS !== 'undefined' ? LEAD_SUMIDEROS : []).join('|');
   var userPrompt = 'JS: ' + scriptUrl + '\n\n' +
-    'Contexto del escaneo (hallazgos ya detectados: NO los repitas en newFindings; confirma en confirmedMatches, con su match exacto, los de este archivo que sean validos):\n' +
+    'Scan context (findings already detected: do NOT repeat them in newFindings; confirm in confirmedMatches, with their exact match, the ones from this file that are valid):\n' +
     deepCtx.text + '\n\n';
-  userPrompt += 'Código:\n```js\n' + snippet + '\n```\n\n' +
-    'complements: para hallazgos de este archivo ya listados (por su numero n), explica que significa en este codigo, como se relaciona con otros hallazgos o con el contexto del escaneo (p. ej. host base + ruta) y su impacto. Solo cuando aporte algo; [] si no.\n' +
-    'consultas: solo para hallazgos de este archivo con severidad critical o high (por su numero n) devuelve la estructura de la llamada de red que usa ese valor: {n, metodo, url, cabeceras, cuerpo, autenticacion}. Maximo 10 por fragmento. metodo solo uno de: GET, POST, PUT, PATCH, DELETE. cabeceras: solo nombres de cabecera, sin valores ni tokens. cuerpo solo uno de: ninguno, json, form, desconocido. autenticacion solo una de: visible, cookie, ninguna-visible, desconocida. Son datos para leer, no una prueba: no escribas comandos ni payloads. [] si no aplica.\n' +
-    'Busca hallazgos de seguridad NUEVOS no listados, incluyendo explicitamente: usuarios, roles o credenciales hardcodeados y mapas de usuarios; logica de autenticacion o autorizacion resuelta en el cliente (validacion de password en el navegador, sesion en localStorage, flags de rol).\n' +
-    'Por cada hallazgo nuevo, sugiere un patrón regex para detectarlo en futuros escaneos.\n' +
-    'Los patrones regex sugeridos NO deben depender de identificadores minificados (nombres de una o dos letras como a, t, xe que cambian en cada build); básalos en literales estables: strings, rutas, claves de objeto, prefijos de token o estructura sintáctica.\n' +
-    'Si el código contiene una URL/host base (variable, constante, baseURL, API_BASE, etc.) junto a rutas relativas o fragmentos de path, reconstruye las URLs absolutas completas y devuélvelas en reconstructedUrls (array de strings). Devuelve [] si no puedes reconstruir ninguna con certeza.\n' +
-    'Si identificas una clase conocida (SQLi, XSS, IDOR, SSRF, RCE, path traversal, open redirect, etc.), nómbrala al inicio de context.\n' +
-    'En references incluye máximo 2 URLs exactas (CWE, OWASP, NVD). Omite el campo si no conoces la URL exacta.\n' +
-    'leads: SOLO si el fragmento contiene rutas/parametros de API (tipo idor: endpoint, parametro, metodo) o una fuente controlable por el usuario que llega a un sumidero DOM/eval (tipo xss: fuente, sumidero). Maximo 10. fuente solo una de: ' + _leadFu + '. sumidero solo uno de: ' + _leadSu + '. fragmento = codigo relevante textual (max 300 caracteres); hipotesis = 1-2 frases. NO escribas payloads, codigo de explotacion ni comandos. [] si no hay.' + '\n\n' +
-    'JSON: {"newFindings":[{"patternName":"...","match":"...","context":"...","severity":"critical|high|medium|low|info","references":[{"label":"CWE-79","url":"https://cwe.mitre.org/data/definitions/79.html"}]}],"patternSuggestions":[{"name":"...","regex":"...","severity":"...","rationale":"..."}],"confirmedMatches":["<match exacto del hallazgo existente que confirmaste como válido>"],"reconstructedUrls":["https://host/base/ruta"],"complements":[{"n":1,"note":"..."}],"consultas":[{"n":1,"metodo":"GET|POST|PUT|PATCH|DELETE","url":"https://api.host/ruta","cabeceras":["Authorization"],"cuerpo":"ninguno|json|form|desconocido","autenticacion":"visible|cookie|ninguna-visible|desconocida"}],"leads":[{"tipo":"idor|xss","endpoint":"...","parametro":"...","fuente":"...","sumidero":"...","metodo":"...","fragmento":"...","hipotesis":"...","confianza":"alta|media|baja"}]}';
+  userPrompt += 'Code:\n```js\n' + snippet + '\n```\n\n' +
+    'complements: for findings in this file already listed (by their number n), explain what it means in this code, how it relates to other findings or to the scan context (e.g. base host + path) and its impact. Only when it adds something; [] otherwise.\n' +
+    'consultas: only for findings in this file with critical or high severity (by their number n) return the structure of the network call that uses that value: {n, metodo, url, cabeceras, cuerpo, autenticacion}. At most 10 per chunk. metodo only one of: GET, POST, PUT, PATCH, DELETE. cabeceras: header names only, no values or tokens. cuerpo only one of: ninguno, json, form, desconocido. autenticacion only one of: visible, cookie, ninguna-visible, desconocida. This is data to read, not a test: do not write commands or payloads. [] if not applicable.\n' +
+    'Look for NEW security findings not listed, explicitly including: hardcoded users, roles or credentials and user maps; authentication or authorization logic resolved on the client (password validation in the browser, session in localStorage, role flags).\n' +
+    'For each new finding, suggest a regex pattern to detect it in future scans.\n' +
+    'Suggested regex patterns must NOT depend on minified identifiers (one or two letter names such as a, t, xe that change on every build); base them on stable literals: strings, paths, object keys, token prefixes or syntactic structure.\n' +
+    'If the code contains a base URL/host (variable, constant, baseURL, API_BASE, etc.) alongside relative paths or path fragments, rebuild the full absolute URLs and return them in reconstructedUrls (array of strings). Return [] if you cannot rebuild any with certainty.\n' +
+    'If you identify a known class (SQLi, XSS, IDOR, SSRF, RCE, path traversal, open redirect, etc.), name it at the start of context.\n' +
+    'In references include at most 2 exact URLs (CWE, OWASP, NVD). Omit the field if you do not know the exact URL.\n' +
+    'leads: ONLY if the chunk contains API paths/parameters (tipo idor: endpoint, parametro, metodo) or a user-controllable source that reaches a DOM/eval sink (tipo xss: fuente, sumidero). At most 10. fuente only one of: ' + _leadFu + '. sumidero only one of: ' + _leadSu + '. fragmento = relevant verbatim code (max 300 characters); hipotesis = 1-2 sentences. Do NOT write payloads, exploit code or commands. [] if none.' + '\n\n' +
+    'JSON: {"newFindings":[{"patternName":"...","match":"...","context":"...","severity":"critical|high|medium|low|info","references":[{"label":"CWE-79","url":"https://cwe.mitre.org/data/definitions/79.html"}]}],"patternSuggestions":[{"name":"...","regex":"...","severity":"...","rationale":"..."}],"confirmedMatches":["<exact match of the existing finding you confirmed as valid>"],"reconstructedUrls":["https://host/base/ruta"],"complements":[{"n":1,"note":"..."}],"consultas":[{"n":1,"metodo":"GET|POST|PUT|PATCH|DELETE","url":"https://api.host/ruta","cabeceras":["Authorization"],"cuerpo":"ninguno|json|form|desconocido","autenticacion":"visible|cookie|ninguna-visible|desconocida"}],"leads":[{"tipo":"idor|xss","endpoint":"...","parametro":"...","fuente":"...","sumidero":"...","metodo":"...","fragmento":"...","hipotesis":"...","confianza":"alta|media|baja"}]}';
   // Reintento compacto (solo tras JSON invalido): unica linea extra, no cambia lo que se envia.
-  if (opts && opts.compactRetry) userPrompt += '\n\nIMPORTANTE: tu respuesta anterior no era JSON valido. Responde SOLO con el objeto JSON, en una sola linea, sin markdown ni texto alrededor, y omite los arreglos vacios.';
+  if (opts && opts.compactRetry) userPrompt += '\n\nIMPORTANT: your previous response was not valid JSON. Respond ONLY with the JSON object, on a single line, with no markdown or surrounding text, and omit empty arrays.';
 
-  var systemPrompt = 'Eres un experto en seguridad de aplicaciones. Responde SOLO con JSON crudo sin markdown.';
+  var systemPrompt = 'You are an application security expert. Respond ONLY with raw JSON in English, without markdown.';
 
   try {
     var reqId = (typeof _aiReqId === 'function') ? _aiReqId() : '';
@@ -2021,15 +2021,15 @@ async function getPackageVerdicts(findings, url, settings) {
            '  Ctx: `' + (f.context || '').substring(0, 120) + '`';
   }).join('\n\n');
 
-  var userPrompt = '## ' + filename + ' — ' + findings.length + ' hallazgo(s)\n\n' + list + '\n\n' +
-    'Analiza los hallazgos como conjunto y responde con un JSON que contenga:\n' +
-    '- "correlationResult": párrafo explicando qué relación hay entre los hallazgos (o "Sin correlación identificada." si no hay). Obligatorio.\n' +
-    '- "correlationReferences": array de hasta 3 objetos {"label":"CWE-749","url":"https://..."} con referencias CWE/OWASP. Solo incluye referencias si conoces la URL exacta.\n' +
-    '- "riskAndAttackVector": párrafo describiendo qué puede explotar un atacante y cómo. Obligatorio.\n' +
-    '- "riskReferences": array de hasta 3 objetos {"label":"OWASP A03:2021","url":"https://..."}. Solo si conoces la URL exacta.\n\n' +
+  var userPrompt = '## ' + filename + ' — ' + findings.length + ' finding(s)\n\n' + list + '\n\n' +
+    'Analyze the findings as a whole and respond with a JSON containing:\n' +
+    '- "correlationResult": paragraph explaining how the findings relate to each other (or "No correlation identified." if none). Required.\n' +
+    '- "correlationReferences": array of up to 3 objects {"label":"CWE-749","url":"https://..."} with CWE/OWASP references. Only include references if you know the exact URL.\n' +
+    '- "riskAndAttackVector": paragraph describing what an attacker can exploit and how. Required.\n' +
+    '- "riskReferences": array of up to 3 objects {"label":"OWASP A03:2021","url":"https://..."}. Only if you know the exact URL.\n\n' +
     'JSON: {"correlationResult":"...","correlationReferences":[{"label":"...","url":"..."}],"riskAndAttackVector":"...","riskReferences":[{"label":"...","url":"..."}]}';
 
-  var systemPrompt = 'Analista de seguridad. Responde SOLO con JSON crudo en español.';
+  var systemPrompt = 'Security analyst. Respond ONLY with raw JSON in English.';
 
   try {
     var _pkgT0 = Date.now();
@@ -2105,14 +2105,14 @@ async function getSinglePackageVerdict(pkg, settings) {
   var list = (pkg.findings || []).slice(0, 10).map(function(f, i) {
     return (i + 1) + '.[' + (f.severity || 'info').toUpperCase() + '] ' + f.patternName + ': `' + (f.match || '').substring(0, 60) + '`';
   }).join('\n');
-  var userPrompt = '## ' + filename + ' (' + (pkg.findings || []).length + ' hallazgo(s))\n' + list + '\n\n' +
-    'Analiza los hallazgos de este archivo como conjunto y devuelve:\n' +
-    '- "correlationResult": párrafo sobre relación entre hallazgos del archivo. Obligatorio.\n' +
-    '- "correlationReferences": array de hasta 3 {"label":"...","url":"..."} CWE/OWASP. Solo si conoces la URL exacta.\n' +
-    '- "riskAndAttackVector": párrafo sobre vectores de ataque explotables. Obligatorio.\n' +
-    '- "riskReferences": array de hasta 3 {"label":"...","url":"..."}. Solo si conoces la URL exacta.\n\n' +
+  var userPrompt = '## ' + filename + ' (' + (pkg.findings || []).length + ' finding(s))\n' + list + '\n\n' +
+    'Analyze the findings in this file as a whole and return:\n' +
+    '- "correlationResult": paragraph on how the findings in the file relate. Required.\n' +
+    '- "correlationReferences": array of up to 3 {"label":"...","url":"..."} CWE/OWASP. Only if you know the exact URL.\n' +
+    '- "riskAndAttackVector": paragraph on exploitable attack vectors. Required.\n' +
+    '- "riskReferences": array of up to 3 {"label":"...","url":"..."}. Only if you know the exact URL.\n\n' +
     'JSON: {"correlationResult":"...","correlationReferences":[{"label":"...","url":"..."}],"riskAndAttackVector":"...","riskReferences":[{"label":"...","url":"..."}]}';
-  var systemPrompt = 'Analista de seguridad. Responde SOLO con JSON crudo en español.';
+  var systemPrompt = 'Security analyst. Respond ONLY with raw JSON in English.';
 
   try {
     var _t0 = Date.now();
@@ -2194,14 +2194,14 @@ async function getBatchCrossCorrelation(verdictsList, settings) {
 
   var summary = verdictsList.map(function(v) {
     var filename = v.url.split('/').pop().split('?')[0] || v.url;
-    return '## ' + filename + '\nCorrelación: ' + (v.correlationResult || '') + '\nRiesgo: ' + (v.riskAndAttackVector || '');
+    return '## ' + filename + '\nCorrelation: ' + (v.correlationResult || '') + '\nRisk: ' + (v.riskAndAttackVector || '');
   }).join('\n\n');
   var userPrompt = summary + '\n\n' +
-    'Con base SOLO en los análisis anteriores (ya hechos por archivo), devuelve:\n' +
-    '- "crossCorrelations": array de strings, correlaciones entre archivos distintos.\n' +
-    '- "globalRiskSummary": string con el riesgo global del sitio considerando todos los archivos juntos.\n\n' +
+    'Based ONLY on the previous analyses (already done per file), return:\n' +
+    '- "crossCorrelations": array of strings, correlations between different files.\n' +
+    '- "globalRiskSummary": string with the overall risk of the site considering all files together.\n\n' +
     'JSON: {"crossCorrelations":["..."],"globalRiskSummary":"..."}';
-  var systemPrompt = 'Analista de seguridad. Responde SOLO con JSON crudo en español.';
+  var systemPrompt = 'Security analyst. Respond ONLY with raw JSON in English.';
 
   try {
     var _t0 = Date.now();
@@ -2781,7 +2781,7 @@ async function runBackgroundScan(request) {
     } catch(e) {}
 
     // Agregación de superficie de API (Task 8 / US-09): colapsa Internal API Endpoint >= 3
-    // en un único hallazgo 'Superficie de API expuesta' (medium).
+    // en un único hallazgo 'Exposed API surface' (medium).
     // minSeverity se reaplica tras refinar: refineFindings puede bajar un hallazgo (p. ej. correo ajeno low -> info)
     // que handleAnalyze ya habia dejado pasar con la severidad original.
     result.findings = aggregateApiSurface(filterBySeverity(refineFindings(result.findings, tabUrl), minSeverity));

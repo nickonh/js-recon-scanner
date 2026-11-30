@@ -186,9 +186,9 @@ var SECURITY_PATTERNS = [
   { name: 'innerHTML Dinamico (minificado)', regex: /\.innerHTML\s*=\s*[a-zA-Z_$](?![\w$])/g, severity: 'info' },
   { name: 'Base64 Data URI', regex: /data:(?!image\/|audio\/|video\/|font\/)[^;]{0,60};base64,[A-Za-z0-9+\/=]{20,}/g, severity: 'info' },
   // URL en contexto de variable API/backend — alta confianza de que es un endpoint real
-  { name: 'URL de Base de API', regex: /(?:api(?:Url|Endpoint|Base|Host|URL|_url|_endpoint|_base|_host)|base(?:Url|URL|_url|_URL)|(?:server|backend|service|endpoint|host)(?:Url|URL|Uri|URI|Address|_url|_uri)?)\s*[:=]\s*["'`](https?:\/\/[^"'`\s]{10,})["'`]/gi, severity: 'medium' },
+  { name: 'API Base URL', regex: /(?:api(?:Url|Endpoint|Base|Host|URL|_url|_endpoint|_base|_host)|base(?:Url|URL|_url|_URL)|(?:server|backend|service|endpoint|host)(?:Url|URL|Uri|URI|Address|_url|_uri)?)\s*[:=]\s*["'`](https?:\/\/[^"'`\s]{10,})["'`]/gi, severity: 'medium' },
   // URL de servicio externo — excluye CDN, redes sociales, analitica y bibliotecas conocidas
-  { name: 'URL de Servicio Descubierta', regex: /["'`](https?:\/\/(?!(?:[a-zA-Z0-9-]+\.)*(?:google|googleapis|gstatic|googletagmanager|googleadservices|googlesyndication|doubleclick|googleusercontent|google-analytics|facebook|fbcdn|instagram|twitter|linkedin|pinterest|tiktok|snapchat|youtube|youtu|vimeo|twitch|microsoft|hotmail|msn|bing|outlook|cloudfront|fastly|akamai|cloudflare|cdnjs|jsdelivr|unpkg|bootstrapcdn|stackpath|hotjar|mixpanel|segment|amplitude|newrelic|nr-data|datadog|logrocket|fullstory|heapanalytics|clarity|intercom|zendesk|hubspot|salesforce|marketo|mailchimp|stripe|paypal|braintree|adyen|auth0|okta|cognito|squarespace|wix|shopify|webflow|wordpress|gravatar|jquery|recaptcha|hcaptcha|turnstile|apple|icloud|amazonaws|cloudinary|sentry|bugsnag|rollbar|reddit|discord|slack|telegram|whatsapp|w3|w3schools|vuejs|reactjs|angular|svelte|yahooapis|mozilla|tc39|schema|json-schema|ecma-international)\.)(?:[a-zA-Z0-9][a-zA-Z0-9.-]{3,}\.[a-zA-Z]{2,}(?::\d{2,5})?\/[^"'`\s<>\\]{3,}))["'`]/gi, severity: 'info' },
+  { name: 'Discovered Service URL', regex: /["'`](https?:\/\/(?!(?:[a-zA-Z0-9-]+\.)*(?:google|googleapis|gstatic|googletagmanager|googleadservices|googlesyndication|doubleclick|googleusercontent|google-analytics|facebook|fbcdn|instagram|twitter|linkedin|pinterest|tiktok|snapchat|youtube|youtu|vimeo|twitch|microsoft|hotmail|msn|bing|outlook|cloudfront|fastly|akamai|cloudflare|cdnjs|jsdelivr|unpkg|bootstrapcdn|stackpath|hotjar|mixpanel|segment|amplitude|newrelic|nr-data|datadog|logrocket|fullstory|heapanalytics|clarity|intercom|zendesk|hubspot|salesforce|marketo|mailchimp|stripe|paypal|braintree|adyen|auth0|okta|cognito|squarespace|wix|shopify|webflow|wordpress|gravatar|jquery|recaptcha|hcaptcha|turnstile|apple|icloud|amazonaws|cloudinary|sentry|bugsnag|rollbar|reddit|discord|slack|telegram|whatsapp|w3|w3schools|vuejs|reactjs|angular|svelte|yahooapis|mozilla|tc39|schema|json-schema|ecma-international)\.)(?:[a-zA-Z0-9][a-zA-Z0-9.-]{3,}\.[a-zA-Z]{2,}(?::\d{2,5})?\/[^"'`\s<>\\]{3,}))["'`]/gi, severity: 'info' },
   { name: '.git Exposure', regex: /['"]\.git\b|\.gitignore/g, severity: 'low' },
   { name: 'Debug Mode Enabled', regex: /['"]?debug['"]?\s*[:=]\s*true/gi, severity: 'info' },
   { name: 'Test/Dev Credentials', regex: /['"]?(?:test|dev|staging)[-_]?(?:key|token|secret|password)['"]?\s*[:=]\s*['"]([^'"]{4,})['"]/gi, severity: 'medium' },
@@ -269,18 +269,18 @@ var HTML_PATTERNS = [
   { name: 'Stripe Secret Key (HTML)', regex: /sk_live_[a-zA-Z0-9]{24,}/g, severity: 'critical' },
   { name: 'JWT Token (HTML)', regex: /eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, severity: 'high' },
   { name: 'Database URI (HTML)', regex: /(mongodb|postgres|mysql|redis):\/\/[^\s"'<>]{8,}/gi, severity: 'critical' },
-  { name: 'URL con Credenciales (HTML)', regex: /https?:\/\/[^@\s"'<>\/?,=&]{2,}:[^@\s"'<>\/?,=&]{2,}@[^\s"'<>]+/gi, severity: 'critical' },
+  { name: 'URL with Credentials (HTML)', regex: /https?:\/\/[^@\s"'<>\/?,=&]{2,}:[^@\s"'<>\/?,=&]{2,}@[^\s"'<>]+/gi, severity: 'critical' },
   // Patrones especificos de estructura HTML
-  { name: 'Comentario HTML con Credencial', regex: /<!--[^-]{0,600}(?:password|passwd|secret|api[-_]?key|token|credential|auth\s)[^-]{0,300}-->/gi, severity: 'high' },
-  { name: 'Atributo data- con Token/Key', regex: /data-(?:token|api[-_]?key|secret|auth[-_]?key|credential|session[-_]?id)\s*=\s*["']([^"']{8,})["']/gi, severity: 'high' },
+  { name: 'HTML Comment with Credential', regex: /<!--[^-]{0,600}(?:password|passwd|secret|api[-_]?key|token|credential|auth\s)[^-]{0,300}-->/gi, severity: 'high' },
+  { name: 'data- Attribute with Token/Key', regex: /data-(?:token|api[-_]?key|secret|auth[-_]?key|credential|session[-_]?id)\s*=\s*["']([^"']{8,})["']/gi, severity: 'high' },
   { name: 'Meta CSRF Token', regex: /<meta[^>]*(?:csrf|xsrf)[^>]*>/gi, severity: 'medium' },
-  { name: 'Input Oculto - Token/Key', regex: /<input[^>]*type\s*=\s*["']hidden["'][^>]*name\s*=\s*["'][^"']*(?:token|key|secret|auth|csrf)[^"']*["'][^>]*>/gi, severity: 'medium' },
-  { name: 'Campo de Contrasena', regex: /<input[^>]*name\s*=\s*["'](?:password|passwd|pwd|secret|api_key|apikey|api-key)["'][^>]*>/gi, severity: 'medium' },
+  { name: 'Hidden Input - Token/Key', regex: /<input[^>]*type\s*=\s*["']hidden["'][^>]*name\s*=\s*["'][^"']*(?:token|key|secret|auth|csrf)[^"']*["'][^>]*>/gi, severity: 'medium' },
+  { name: 'Password Field', regex: /<input[^>]*name\s*=\s*["'](?:password|passwd|pwd|secret|api_key|apikey|api-key)["'][^>]*>/gi, severity: 'medium' },
   { name: 'Link Admin/Interno', regex: /href\s*=\s*["'](?:\/admin|\/dashboard|\/manage|\/internal|\/console|\/superuser|\/backoffice|\/staff)[^"']*["']/gi, severity: 'info' },
-  { name: 'Action de Formulario', regex: /<form[^>]*action\s*=\s*["']((?:https?:\/\/|\/)[^"'?#]{5,})["']/gi, severity: 'info' },
+  { name: 'Form Action', regex: /<form[^>]*action\s*=\s*["']((?:https?:\/\/|\/)[^"'?#]{5,})["']/gi, severity: 'info' },
   { name: 'Config Global window.__', regex: /window\.__[A-Z_]{3,}\s*=\s*[\{\[]/g, severity: 'medium' },
-  { name: 'data-src/url con Endpoint', regex: /data-(?:src|url|endpoint|api)\s*=\s*["'](https?:\/\/[^"']{10,})["']/gi, severity: 'low' },
-  { name: 'Bearer Token en Atributo', regex: /(?:content|value|data-[a-z-]+)\s*=\s*["']Bearer\s+[a-zA-Z0-9_\-\.]{20,}["']/gi, severity: 'high' },
+  { name: 'data-src/url with Endpoint', regex: /data-(?:src|url|endpoint|api)\s*=\s*["'](https?:\/\/[^"']{10,})["']/gi, severity: 'low' },
+  { name: 'Bearer Token in Attribute', regex: /(?:content|value|data-[a-z-]+)\s*=\s*["']Bearer\s+[a-zA-Z0-9_\-\.]{20,}["']/gi, severity: 'high' },
   { name: 'Private Key (HTML)', regex: /-----BEGIN\s*(?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g, severity: 'critical' },
   // Frameworks en HTML
   { name: 'Next.js Data Script',    regex: /<script[^>]*id\s*=\s*["']__NEXT_DATA__["'][^>]*>/gi, severity: 'medium' },
@@ -440,7 +440,7 @@ function getWebContentPatterns() {
 
 // ── Agregación de superficie de API (Task 8 / US-09) ────────────────
 // Colapsa N hallazgos 'Internal API Endpoint' (umbral >= 3) en un único
-// hallazgo 'Superficie de API expuesta' (medium) con la lista en endpoints.
+// hallazgo 'Exposed API surface' (medium) con la lista en endpoints.
 // Debe llamarse DESPUÉS de reconstructUrls (que lee los endpoints individuales)
 // y ANTES de escribir scanState:'complete'.
 function aggregateApiSurface(findings) {
@@ -464,7 +464,7 @@ function aggregateApiSurface(findings) {
   var agg = {
     url: eps[0].url,
     type: eps[0].type || 'js',
-    patternName: 'Superficie de API expuesta',
+    patternName: 'Exposed API surface',
     match: paths.length + ' endpoints de API',
     context: paths.slice(0, 40).join('  '),
     severity: 'medium',
@@ -616,9 +616,9 @@ var CONSULTA_METODOS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', ''];
 var CONSULTA_CUERPOS = ['ninguno', 'json', 'form', 'desconocido'];
 var CONSULTA_AUTENTICACIONES = ['visible', 'cookie', 'ninguna-visible', 'desconocida'];
 // Endpoints: se capturan aunque su severidad sea medium/low (son el mapa).
-var CONSULTA_PATRONES_ENDPOINT = ['Internal API Endpoint', 'URL de Base de API', 'GraphQL Endpoint', 'WP REST API Endpoint', 'data-src/url con Endpoint', 'WebSocket Endpoint'];
+var CONSULTA_PATRONES_ENDPOINT = ['Internal API Endpoint', 'API Base URL', 'GraphQL Endpoint', 'WP REST API Endpoint', 'data-src/url with Endpoint', 'WebSocket Endpoint'];
 // Reconocimiento: aunque el patron llegue con severidad alta no se captura.
-var CONSULTA_PATRONES_RECON = ['URL de Servicio Descubierta', 'Email Address', 'Internal IP Address', 'Location Redirect Path', 'Source Map URL', 'Sourcemap Reference'];
+var CONSULTA_PATRONES_RECON = ['Discovered Service URL', 'Email Address', 'Internal IP Address', 'Location Redirect Path', 'Source Map URL', 'Sourcemap Reference'];
 
 function _consultaMapa(lista) {
   var m = {};
@@ -1080,7 +1080,7 @@ function refineFindings(findings, tabUrl) {
 
   var out = findings.map(function(f) {
     if (!targetDomain || !f || typeof f.match !== 'string') return f;
-    if (f.patternName === 'URL de Servicio Descubierta') {
+    if (f.patternName === 'Discovered Service URL') {
       try {
         var host = new URL(f.match.replace(/^["'\x60]+|["'\x60]+$/g, '')).hostname;
         if (registrableDomain(host) !== targetDomain) {
