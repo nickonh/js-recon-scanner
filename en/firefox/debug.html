@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>JS Recon — Debug</title>
+  <link rel="stylesheet" href="debug.css">
+</head>
+<body>
+  <div class="debug-panel">
+
+    <div class="debug-token-section">
+      <div class="debug-stats">
+        <div class="debug-stat">
+          <span class="debug-stat-n" id="debug-stat-tokens">0</span>
+          <span class="debug-stat-label">TOKENS</span>
+        </div>
+        <div class="debug-stat">
+          <span class="debug-stat-n" id="debug-stat-calls">0</span>
+          <span class="debug-stat-label">CALLS</span>
+        </div>
+        <div class="debug-stat">
+          <span class="debug-stat-n" id="debug-stat-last">—</span>
+          <span class="debug-stat-label">LAST</span>
+        </div>
+      </div>
+      <div class="debug-token-bar" id="debug-token-bar">
+        <div class="debug-token-fill" id="debug-token-fill"></div>
+      </div>
+      <div class="debug-token-meta">
+        <span id="debug-token-sent">↑ 0</span>
+        <span id="debug-token-recv">↓ 0</span>
+      </div>
+    </div>
+
+    <div class="debug-filters">
+      <div class="debug-chips">
+        <button class="debug-chip active" data-cat="SCAN">SCAN</button>
+        <button class="debug-chip active" data-cat="DEEP IA">DEEP AI</button>
+        <button class="debug-chip active" data-cat="MANUAL">MANUAL</button>
+        <button class="debug-chip active" data-cat="PKG">PKG</button>
+        <button class="debug-chip active" data-cat="BATCH">BATCH</button>
+        <button class="debug-chip active" data-cat="API">API</button>
+        <button class="debug-chip active" data-cat="REPORT">REPORT</button>
+        <button class="debug-chip active" data-cat="EXPORT">EXPORT</button>
+        <button class="debug-chip active" data-cat="CONFIG">CONFIG</button>
+        <button class="debug-chip active" data-cat="STORAGE">STORAGE</button>
+        <button class="debug-chip active" data-cat="ERROR">ERROR</button>
+      </div>
+      <input type="text" class="debug-search" id="debug-search" placeholder="Search the log...">
+      <button class="debug-clear" id="debug-export">Export log</button>
+      <button class="debug-clear" id="debug-clear">Clear</button>
+    </div>
+
+    <div class="debug-console" id="debug-console"></div>
+
+  </div>
+  <script src="debug.js"></script>
+</body>
+</html>

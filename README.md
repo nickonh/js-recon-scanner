@@ -6,7 +6,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT" height="36"></a>
 </p>
 
-JS Recon Scanner is a browser extension for passive security reconnaissance of the JavaScript a web page loads. It collects the page's scripts, runs local regex detection over them (128 script patterns plus separate HTML and JSON/XML pattern sets), finds API endpoints and reconstructs their URLs, and exports the findings as HTML, CSV or JSON reports. Optional AI analysis with a provider you choose can review scripts, give per-finding verdicts and remove false positives. It ships as unpacked source for Chrome (Manifest V3) and Firefox (Manifest V2). It is not published in any extension store. The user interface is in Spanish.
+JS Recon Scanner is a browser extension for passive security reconnaissance of the JavaScript a web page loads. It collects the page's scripts, runs local regex detection over them (128 script patterns plus separate HTML and JSON/XML pattern sets), finds API endpoints and reconstructs their URLs, and exports the findings as HTML, CSV or JSON reports. Optional AI analysis with a provider you choose can review scripts, give per-finding verdicts and remove false positives. It ships as unpacked source for Chrome (Manifest V3) and Firefox (Manifest V2). It is not published in any extension store. The interface is available in Spanish (repo root) and English (`en/`); prebuilt zips for both are attached to each release. In this release, AI-generated analysis and the exported reports remain in Spanish in the English package.
 
 ## Disclaimer
 
@@ -74,6 +74,19 @@ Browsers
 3. Click **Load Temporary Add-on…**.
 4. Select `firefox/manifest.json`.
 5. Firefox removes temporary add-ons when it restarts, so repeat these steps after each restart.
+
+## Prebuilt packages
+
+Each [release](https://github.com/nickonh/js-recon-scanner/releases) attaches two zips:
+
+| Package | UI language | Contents |
+|---|---|---|
+| `js-recon-scanner-es.zip` | Spanish | `chrome/` + `firefox/` |
+| `js-recon-scanner-en.zip` | English | `chrome/` + `firefox/` |
+
+Unzip and load the folder for your browser with the steps above. The English package translates the
+extension interface: popup, options, debug panel, notifications and status messages. AI-generated
+analysis text and the exported HTML/CSV/JSON reports remain in Spanish in this release.
 
 ## AI setup
 
@@ -166,7 +179,9 @@ service-level commitment. The software remains provided "as is" under [LICENSE](
 
 ## Development
 
-There is no build step, no package manager and no bundler. All code is plain classic-script JavaScript loaded with `importScripts` (Chrome service worker), `background.scripts` (Firefox) or `<script src>` (extension pages). Make changes in `chrome/`, reload the extension, then port them to `firefox/` by hand. This matters most for `background.js`, which differs between builds (MV3 service worker with `chrome.*` callbacks vs MV2 background page with `browser.*` promises). The `shared/` files are currently identical copies in both folders. Report bugs and questions through [GitHub Issues](https://github.com/nickonh/js-recon-scanner/issues).
+There is no build step, no package manager and no bundler. All code is plain classic-script JavaScript loaded with `importScripts` (Chrome service worker), `background.scripts` (Firefox) or `<script src>` (extension pages). Make changes in `chrome/`, reload the extension, then port them to `firefox/` by hand. This matters most for `background.js`, which differs between builds (MV3 service worker with `chrome.*` callbacks vs MV2 background page with `browser.*` promises). The `shared/` files are currently identical copies in both folders. The `en/` tree is the
+translated UI copy: keep it in sync when you change a user-facing string, and mirror any runtime
+change back to the Spanish tree. Report bugs and questions through [GitHub Issues](https://github.com/nickonh/js-recon-scanner/issues).
 
 ## License
 
