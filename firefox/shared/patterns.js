@@ -165,6 +165,11 @@ var SECURITY_PATTERNS = [
   { name: 'eval() Codigo Dinamico', regex: /\beval\s*\(\s*(?:[a-zA-Z_$][\w$]*\s*\+|`[^`]*\$\{)/g, severity: 'medium' },
   { name: 'Hardcoded TODO with Creds', regex: /\b(?:TODO|FIXME|HACK|XXX)\b(?:(?!\\n)[^\n]){0,80}?(?:password|secret|token|apikey|credential|pwd)/g, severity: 'medium' },
   { name: 'Internal API Endpoint', regex: /['"]\/(?:api|graphql|v\d+|rest|service|internal|auth|oauth|actuator|debug)[^'"]{0,80}['"]/gi, severity: 'medium' },
+  // BL-12: endpoints relativos a scripts de backend clasicos (.php/.asp/.jsp/.cgi),
+  // tipicos de paneles PHP legados y de kits de phishing (p.ej. $.ajax({url:'/sendCard.php'}))
+  // que 'Internal API Endpoint' no cubre por no empezar con los prefijos api/graphql/etc.
+  // Exige slash inicial (ruta relativa a la raiz) para evitar ruido de nombres de archivo sueltos.
+  { name: 'Backend Script Endpoint', regex: /['"](\/[A-Za-z0-9_\-\/]{1,80}\.(?:php\d?|phtml|asp|aspx|jsp|jspx|cgi|pl)(?:\?[^'"\s]{0,120})?)['"]/gi, severity: 'medium' },
   // Navegacion con literal (location.href = 'x', location.replace('x')): ruta interna que la app visita.
   // El nombre contiene 'Path' para que extractSuggestedTargets lo tome como target sugerido.
   { name: 'Location Redirect Path', regex: /(?:\b(?:window|document|self|top|parent)\.|(?<![.\w$]))location(?:\.href)?\s*=\s*['"`](?!javascript:)([^'"`\s]{1,200})['"`]|\blocation\.(?:assign|replace)\(\s*['"`](?!javascript:)([^'"`\s]{1,200})['"`]\s*\)/, severity: 'info' },
@@ -616,7 +621,7 @@ var CONSULTA_METODOS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', ''];
 var CONSULTA_CUERPOS = ['ninguno', 'json', 'form', 'desconocido'];
 var CONSULTA_AUTENTICACIONES = ['visible', 'cookie', 'ninguna-visible', 'desconocida'];
 // Endpoints: se capturan aunque su severidad sea medium/low (son el mapa).
-var CONSULTA_PATRONES_ENDPOINT = ['Internal API Endpoint', 'URL de Base de API', 'GraphQL Endpoint', 'WP REST API Endpoint', 'data-src/url con Endpoint', 'WebSocket Endpoint'];
+var CONSULTA_PATRONES_ENDPOINT = ['Internal API Endpoint', 'Backend Script Endpoint', 'URL de Base de API', 'GraphQL Endpoint', 'WP REST API Endpoint', 'data-src/url con Endpoint', 'WebSocket Endpoint'];
 // Reconocimiento: aunque el patron llegue con severidad alta no se captura.
 var CONSULTA_PATRONES_RECON = ['URL de Servicio Descubierta', 'Email Address', 'Internal IP Address', 'Location Redirect Path', 'Source Map URL', 'Sourcemap Reference'];
 

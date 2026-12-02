@@ -390,7 +390,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ? bySeverity
       : bySeverity.filter(function(f) { return getTypeTab(f) === activeTypeTab; });
     if (filtered.length > 0) {
-      filtered.forEach(addFindingItem);
+      filtered.forEach(function(f) { addFindingItem(f); });
     } else {
       findingsList.innerHTML = '<div style="padding:12px; text-align:center; opacity:0.6;">' + (allVisible.length ? 'Ningun hallazgo coincide con los filtros activos.' : (allFindings.length ? 'Todos los hallazgos son URLs de terceros ocultas.' : 'No se encontraron hallazgos.')) + '</div>';
     }
@@ -575,6 +575,80 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // ── BL-13: utilidades de descarga reusadas por el reporte general y por
+  // el reporte/JSON scopeado a una sola sesion de escaner manual ──────────
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function() { URL.revokeObjectURL(url); }, 15000);
+  }
+
+  // JSON del reporte GENERAL: a diferencia de btnExportJson (solo currentFindings),
+  // este incluye tambien los hallazgos de las sesiones de escaner manual completas.
+  function exportAllFindingsAsJSON() {
+    var combined = currentFindings.concat(getManualFindings());
+    if (!combined.length) { setStatus('Nada que exportar.'); return; }
+    maybeCleanBeforeReport(function(cleaned) {
+      var exp = buildExportList(combined, cleaned);
+      if (exp.list.length === 0 && exp.hiddenThirdParty > 0) {
+        setStatus('Nada que exportar: todo son URLs de terceros ocultas');
+        return;
+      }
+      var gen = generateJSON(exp.list, { hiddenThirdParty: exp.hiddenThirdParty });
+      downloadBlob(gen.blob, 'js-recon-' + Date.now() + '.json');
+      setStatus('JSON general exportado (incluye escaneo manual).');
+    });
+  }
+
+  // reportData minimo para generateReport(), con un unico target: la sesion de escaner manual.
+  function buildSessionReportData(session, findings) {
+    var SORDER = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
+    var stats = { total: 0, critical: 0, high: 0, medium: 0, low: 0, info: 0, scriptsScanned: 1 };
+    var globalRisk = 'info';
+    findings.forEach(function(f) {
+      stats.total++;
+      var sev = f.severity || 'info';
+      if (stats.hasOwnProperty(sev)) stats[sev]++;
+      var sevV  = sev        in SORDER ? SORDER[sev]        : 4;
+      var bestV = globalRisk in SORDER ? SORDER[globalRisk] : 4;
+      if (sevV < bestV) globalRisk = sev;
+    });
+    return {
+      reportType: 'quick',
+      generatedAt: new Date().toISOString(),
+      targets: [{ url: session.url, origin: 'manual', findings: findings, iaVerdict: null }],
+      globalStats: stats,
+      globalRisk: globalRisk,
+    };
+  }
+
+  // Reporte/JSON de UNA sola sesion de escaner manual (no se mezcla con el resto del escaneo).
+  function exportSessionReport(session, findings, format) {
+    var ts = new Date().toISOString().replace(/[:.]/g, '-').substring(0, 16);
+    var fname = (session.url.split('/').pop().split('?')[0] || 'escaneo').replace(/[^\w.-]/g, '_').substring(0, 40) || 'escaneo';
+    if (format === 'json') {
+      var gen = generateJSON(findings, {});
+      downloadBlob(gen.blob, 'js-recon-' + fname + '-' + ts + '.json');
+      setStatus('JSON del escaneo exportado.');
+      return;
+    }
+    var data = buildSessionReportData(session, findings);
+    var html = generateReport(data);
+    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    downloadBlob(blob, 'js-recon-' + fname + '-' + ts + '.html');
+    try {
+      var blobUrl = URL.createObjectURL(blob);
+      chrome.tabs.create({ url: blobUrl }, function() { if (chrome.runtime.lastError) { /* Firefox: solo descarga */ } });
+      setTimeout(function() { URL.revokeObjectURL(blobUrl); }, 15000);
+    } catch (e) { /* fallback silencioso */ }
+    setStatus('Reporte HTML del escaneo generado.');
+  }
+
   function doExportReport(reportType, opts) {
     sendDebug('REPORT', 'start', 'Generando reporte...');
     gatherReportData(reportType, function(data) {
@@ -710,9 +784,13 @@ document.addEventListener('DOMContentLoaded', () => {
       var fname = (session.url.split('/').pop().split('?')[0] || '').substring(0, 35) || session.url.substring(0, 35);
       var host  = session.url.replace(/^https?:\/\//, '').substring(0, 50);
       var modeTxt = session.mode === 'both' ? 'Regex+IA' : session.mode === 'regex' ? 'Regex' : 'IA';
+      var realFindings = (session.findings || []).filter(function(f) { return !isAutoRejected(f); });
+      var canExpand = session.status === 'complete' && realFindings.length > 0;
       var actionsHtml = session.status === 'running'
         ? '<button class="btn-ms-action danger" data-action="stop">Detener</button>'
-        : '<button class="btn-ms-action" data-action="rerun" title="Relanzar">&#x21BA;</button>' +
+        : (canExpand ? '<button class="btn-ms-action" data-action="toggle" title="Ver hallazgos">&#x25BE;</button>' : '') +
+          (canExpand ? '<button class="btn-ms-action" data-action="export-menu" title="Agregar al reporte o exportar este escaneo">&#x1F4C4;</button>' : '') +
+          '<button class="btn-ms-action" data-action="rerun" title="Relanzar">&#x21BA;</button>' +
           '<button class="btn-ms-action danger" data-action="delete" title="Eliminar">&#x2715;</button>';
       card.innerHTML =
         '<div class="ms-card-header">' +
@@ -732,13 +810,63 @@ document.addEventListener('DOMContentLoaded', () => {
           ? '<div class="ms-card-error">Análisis IA incompleto: ' + (session.aiChunksAnalyzed || 0) + '/' + (session.aiChunksTotal || 0) + ' iteraciones</div>'
           : (session.aiChunksTotal > 1
               ? '<div class="ms-card-sub">IA: ' + session.aiChunksTotal + ' iteraciones para el JS completo</div>'
-              : ''));
+              : '')) +
+        (canExpand
+          ? '<div class="ms-card-export-menu hidden">' +
+              '<div class="ms-card-export-group">' +
+                '<div class="ms-card-export-label">Reporte general (incluye todo el escaneo)</div>' +
+                '<button class="btn-ms-export" data-export="general-html">HTML</button>' +
+                '<button class="btn-ms-export" data-export="general-json">JSON</button>' +
+              '</div>' +
+              '<div class="ms-card-export-group">' +
+                '<div class="ms-card-export-label">Solo este escaneo</div>' +
+                '<button class="btn-ms-export" data-export="session-html">HTML</button>' +
+                '<button class="btn-ms-export" data-export="session-json">JSON</button>' +
+              '</div>' +
+            '</div>'
+          : '') +
+        (canExpand ? '<div class="ms-card-nested hidden"></div>' : '');
       card.querySelectorAll('[data-action]').forEach(function(btn) {
         btn.addEventListener('click', function() {
           var act = btn.dataset.action;
           if (act === 'stop')   handleStopSession(session.id);
           if (act === 'rerun')  handleRerunSession(session);
           if (act === 'delete') handleDeleteSession(session.id);
+          if (act === 'toggle') {
+            var nested = card.querySelector('.ms-card-nested');
+            if (!nested) return;
+            var open = !nested.classList.contains('hidden');
+            if (open) {
+              nested.classList.add('hidden');
+              nested.innerHTML = '';
+              btn.innerHTML = '&#x25BE;';
+            } else {
+              nested.classList.remove('hidden');
+              btn.innerHTML = '&#x25B4;';
+              realFindings.slice().sort(function(a, b) {
+                var SORDER = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
+                var aV = a.severity in SORDER ? SORDER[a.severity] : 4;
+                var bV = b.severity in SORDER ? SORDER[b.severity] : 4;
+                return aV - bV;
+              }).forEach(function(f) { addFindingItem(f, nested); });
+            }
+          }
+          if (act === 'export-menu') {
+            var menu = card.querySelector('.ms-card-export-menu');
+            if (!menu) return;
+            menu.classList.toggle('hidden');
+          }
+        });
+      });
+      card.querySelectorAll('[data-export]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          var kind = btn.dataset.export;
+          if (kind === 'general-html') { exportReport('quick'); }
+          else if (kind === 'general-json') { exportAllFindingsAsJSON(); }
+          else if (kind === 'session-html') { exportSessionReport(session, realFindings, 'html'); }
+          else if (kind === 'session-json') { exportSessionReport(session, realFindings, 'json'); }
+          var menu = card.querySelector('.ms-card-export-menu');
+          if (menu) menu.classList.add('hidden');
         });
       });
       msSessionList.appendChild(card);
@@ -809,7 +937,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }).join('');
   }
 
-  function addFindingItem(finding) {
+  function addFindingItem(finding, container) {
+    container = container || findingsList;
     const el = document.createElement('div');
     var _sev = safeSeverity(finding.severity);
     el.className = 'findings-item ' + _sev;
@@ -930,8 +1059,8 @@ document.addEventListener('DOMContentLoaded', () => {
       el.appendChild(verifyBtn);
     }
 
-    findingsList.appendChild(el);
-    findingsList.scrollTop = findingsList.scrollHeight;
+    container.appendChild(el);
+    if (container === findingsList) findingsList.scrollTop = findingsList.scrollHeight;
   }
 
   // ── Task 5.3: renderAIError — structured error card ───────────────

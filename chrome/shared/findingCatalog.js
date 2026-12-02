@@ -823,6 +823,7 @@ var PATTERN_TO_FAMILY = {
   'Sentry DSN': 'recon',
   'Email Address': 'recon',
   'Internal API Endpoint': 'recon',
+  'Backend Script Endpoint': 'recon',
   'GraphQL Endpoint': 'recon',
   'WebSocket Endpoint': 'recon',
   'Base64 Data URI': 'recon',

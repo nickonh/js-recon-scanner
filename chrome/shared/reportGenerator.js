@@ -38,61 +38,14 @@ function generateReport(data) {
     return h + '</div>';
   }
 
-  // Ficha de validacion (catalogo findingCatalog.js). Todo valor se escapa con esc();
-  // solo las referencias https se enlazan, el resto se muestra como texto.
-  function renderFicha(ficha) {
-    if (!ficha || typeof ficha !== 'object') return '';
-    var h = '<details class="r-ficha"><summary>Ficha de validaci&#xF3;n</summary><div class="r-ficha-body">';
-    var cwes = Array.isArray(ficha.cwe) ? ficha.cwe : [];
-    h += '<div class="r-ficha-meta">' + esc(ficha.categoria || '') +
-      (cwes.length ? ' &middot; ' + cwes.map(esc).join(', ') : '') + '</div>';
-    if (ficha.prioridad) {
-      h += '<div class="r-ficha-meta">Prioridad VRT estimada: ' + esc(ficha.prioridad) +
-        ' (verificar en bugcrowd.com/vrt)</div>';
-    }
-    if (ficha.impacto) h += '<div class="r-ficha-title">Impacto</div><div class="r-ficha-text">' + esc(ficha.impacto) + '</div>';
-    var pasos = Array.isArray(ficha.pasos) ? ficha.pasos : [];
-    if (pasos.length) {
-      h += '<div class="r-ficha-title">Pasos de validaci&#xF3;n</div><ol class="r-ficha-steps">' +
-        pasos.map(function(p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ol>';
-    }
-    var cmds = Array.isArray(ficha.comandos) ? ficha.comandos : [];
-    if (cmds.length) {
-      h += '<div class="r-ficha-title">Comandos</div>';
-      if (ficha.aviso) h += '<div class="r-ficha-aviso">' + esc(ficha.aviso) + '</div>';
-      if (!ficha.valorSustituido && cmds.some(function(c) { return String(c.comando || '').indexOf('<VALOR>') !== -1; })) {
-        h += '<div class="r-ficha-text">Sustituye &lt;VALOR&gt; por el valor del hallazgo (arriba).</div>';
-      }
-      cmds.forEach(function(c) {
-        h += '<div class="r-ficha-cmdtitle">' + esc(c.titulo || '') + '</div>' +
-          '<pre class="r-cmd">' + esc(c.comando || '') + '</pre>' +
-          (c.nota ? '<div class="r-ficha-note">' + esc(c.nota) + '</div>' : '');
-      });
-    }
-    var evid = Array.isArray(ficha.evidencia) ? ficha.evidencia : [];
-    if (evid.length) {
-      usesLeadCss = true;
-      h += '<div class="r-evidencia"><div class="r-evidencia-title">Evidencia a adjuntar</div><ul>' +
-        evid.map(function(e) { return '<li>&#x2610; ' + esc(e) + '</li>'; }).join('') + '</ul></div>';
-    }
-    var refs = Array.isArray(ficha.referencias) ? ficha.referencias : [];
-    if (refs.length) {
-      h += '<div class="r-ficha-title">Referencias</div><ul class="r-ficha-refs">' +
-        refs.map(function(r) {
-          var u = String((r && r.url) || '');
-          var label = esc((r && r.label) || u);
-          return '<li>' + (u.indexOf('https://') === 0
-            ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + label + '</a>'
-            : label) + '</li>';
-        }).join('') + '</ul>';
-    }
-    return h + '</div></details>';
-  }
-
-  function fichaHtml(f) {
-    if (typeof getFichaFor !== 'function') return '';
-    try { return renderFicha(getFichaFor(f)); } catch (e) { return ''; }
-  }
+  // BL-12: la ficha de validacion generica (catalogo findingCatalog.js) se
+  // elimino del reporte por no aportar valor — son pasos fijos e identicos
+  // para cualquier hallazgo del mismo patron. El unico bloque de "pasos a
+  // seguir" que debe mostrarse es leadHtml(f), que solo existe cuando la IA
+  // hizo un reanalisis real del hallazgo y genero una hipotesis NO generica
+  // (finding.lead). getFichaFor() se mantiene disponible para triage.js
+  // (clasificacion reportable/postura via ficha.prioridad), solo se retiro
+  // su renderizado en el HTML del reporte.
 
   var riskColors = {
     critical: { bg: '#3d0000', color: '#ff6b6b', border: '#ff3b3b' },
@@ -385,7 +338,6 @@ function generateReport(data) {
         '<div class="r-finding-match">' + esc((f.match || '').substring(0, 300)) + '</div>' +
         (f.aiNote ? '<div class="r-finding-ainote">IA: ' + esc(f.aiNote) + '</div>' : '') +
         leadHtml(f) +
-        fichaHtml(f) +
         (f.aiVerdict ?
           '<div class="r-risk-block">' +
             '<div class="r-block-title">Riesgo &amp; Vector</div>' +
